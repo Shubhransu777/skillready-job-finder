@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Browse Jobs')}"></head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="flex flex-col md:flex-row justify-between md:items-center gap-3 mb-6">
+        <div>
+            <h1 class="text-3xl font-bold text-slate-900">Job Openings</h1>
+            <p class="text-sm text-slate-500 mt-1">Government &amp; Private • Permanent &amp; Contractual roles matched to your skills.</p>
+        </div>
+        <a th:if="${!isAuthenticated}" th:href="@{/auth/register}"
+           class="inline-flex px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">
+            Register for Match % &amp; Email Alerts
+        </a>
+    </div>
+
+    <form id="filter-form" th:action="@{/jobs}" method="get"
+          hx-get="/jobs" hx-target="#job-results" hx-push-url="true"
+          class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm mb-6 grid grid-cols-1 md:grid-cols-6 gap-3">
+        <input name="q" th:value="${q}" type="text" placeholder="Keyword, exam, org..."
+               class="md:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
+        <select name="sector" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option value="">All Sectors</option>
+            <option th:each="sec : ${sectors}" th:value="${sec.name()}" th:text="${sec.label}" th:selected="${sec == sector}"></option>
+        </select>
+        <select name="employmentType" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option value="">All Contract Types</option>
+            <option th:each="t : ${employmentTypes}" th:value="${t.name()}" th:text="${t.label}" th:selected="${t == employmentType}"></option>
+        </select>
+        <select name="skillId" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option value="">All Skills</option>
+            <option th:each="sk : ${allSkills}" th:value="${sk.id}" th:text="${sk.name}" th:selected="${sk.id == skillId}"></option>
+        </select>
+        <select name="sort" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option th:if="${isAuthenticated}" value="match" th:selected="${sort == 'match'}">Best Match %</option>
+            <option value="newest" th:selected="${sort == 'newest'}">Newest First</option>
+            <option value="deadline" th:selected="${sort == 'deadline'}">Closing Soon</option>
+        </select>
+        <input name="location" th:value="${location}" type="text" placeholder="Location (e.g. Delhi, Bengaluru)..."
+               class="md:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
+        <select name="workMode" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option value="">Any Work Mode</option>
+            <option th:each="wm : ${workModes}" th:value="${wm.name()}" th:text="${wm.label}" th:selected="${wm == workMode}"></option>
+        </select>
+        <div class="md:col-span-3 flex gap-2 justify-end">
+            <a th:href="@{/jobs}" class="px-4 py-2 rounded-lg border border-slate-300 text-sm text-slate-700 hover:bg-slate-100">Reset</a>
+            <button type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Apply Filters</button>
+        </div>
+    </form>
+
+    <div id="job-results" th:insert="~{jobs/fragments :: jobList}"></div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Candidate Dashboard')}"></head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-slate-900">Welcome back, <span th:text="${user.fullName}">Candidate</span></h1>
+            <p class="text-sm text-slate-500 mt-1">
+                Alert mode: <strong th:text="${alertPref.enabled ? alertPref.frequency.label : 'OFF'}"></strong>
+                (min match <span th:text="${alertPref.minMatchScore}"></span>%)
+            </p>
+        </div>
+        <div class="flex gap-2">
+            <a th:href="@{/profile}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold hover:bg-slate-50">Edit Skills &amp; Alerts</a>
+            <a th:href="@{/jobs}" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Browse All Jobs</a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-5">
+            <p class="text-xs text-slate-500 font-medium">Your Skills</p>
+            <p class="text-3xl font-black text-indigo-700 mt-1" th:text="${#lists.size(userSkills)}">0</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-5">
+            <p class="text-xs text-slate-500 font-medium">Saved Jobs</p>
+            <p class="text-3xl font-black text-slate-900 mt-1" th:text="${#lists.size(savedJobs)}">0</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-5">
+            <p class="text-xs text-slate-500 font-medium">Applications Tracked</p>
+            <p class="text-3xl font-black text-emerald-700 mt-1" th:text="${#lists.size(applications)}">0</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-5">
+            <p class="text-xs text-slate-500 font-medium">Mock Sessions Taken</p>
+            <p class="text-3xl font-black text-amber-600 mt-1" th:text="${#lists.size(mockSessions)}">0</p>
+        </div>
+    </div>
+
+    <section>
+        <h2 class="text-xl font-bold mb-4">Top Matched Jobs for Your Skills</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <a th:each="card : ${topMatches}" th:href="@{/jobs/{id}(id=${card.job.id})}"
+               class="bg-white rounded-xl border border-slate-200 p-5 hover:border-indigo-300 shadow-sm flex flex-col">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full"
+                          th:classappend="${card.job.sector.name() == 'GOVERNMENT'} ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'"
+                          th:text="${card.job.sector.label} + ' • ' + ${card.job.employmentType.label}"></span>
+                    <span th:if="${card.match != null}" class="text-xs font-bold px-2.5 py-0.5 rounded-full border"
+                          th:classappend="${card.match.scoreBadgeClass()}"
+                          th:text="${card.match.score} + '%'"></span>
+                </div>
+                <h3 class="font-bold text-slate-900" th:text="${card.job.title}">Title</h3>
+                <p class="text-xs text-slate-500 mt-1" th:text="${card.job.organization} + ' • ' + ${card.job.location}"></p>
+            </a>
+        </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <h2 class="text-lg font-bold mb-3">Recent Mock Readiness History</h2>
+            <p th:if="${#lists.isEmpty(mockSessions)}" class="text-sm text-slate-500">No mock sessions yet. Open any job and click <strong>Start Mock Readiness Session</strong>.</p>
+            <div class="divide-y divide-slate-100" th:unless="${#lists.isEmpty(mockSessions)}">
+                <div th:each="ms : ${mockSessions}" class="py-3 flex justify-between items-center text-sm">
+                    <div>
+                        <p class="font-semibold text-slate-900" th:text="${ms.job.title}"></p>
+                        <p class="text-xs text-slate-500" th:text="${ms.status.name()} + ' • Mock: ' + ${ms.mockScore} + '%'"></p>
+                    </div>
+                    <div class="text-right">
+                        <span class="font-bold text-indigo-700" th:text="${ms.readinessScore} + '%'"></span>
+                        <a th:href="@{/mock/{id}/report(id=${ms.id})}" class="block text-xs text-indigo-600 hover:underline">Report</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <h2 class="text-lg font-bold mb-3">Tracked Applications</h2>
+            <p th:if="${#lists.isEmpty(applications)}" class="text-sm text-slate-500">You haven't applied to any jobs yet.</p>
+            <div class="divide-y divide-slate-100" th:unless="${#lists.isEmpty(applications)}">
+                <div th:each="app : ${applications}" class="py-3 flex justify-between items-center text-sm">
+                    <div>
+                        <a th:href="@{/jobs/{id}(id=${app.job.id})}" class="font-semibold text-slate-900 hover:text-indigo-700" th:text="${app.job.title}"></a>
+                        <p class="text-xs text-slate-500" th:text="${app.job.organization}"></p>
+                    </div>
+                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700" th:text="${app.status}"></span>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

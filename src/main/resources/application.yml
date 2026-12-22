@@ -1,0 +1,66 @@
+spring:
+  application:
+    name: skillready-job-finder
+  profiles:
+    default: dev
+  threads:
+    virtual:
+      enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  session:
+    jdbc:
+      initialize-schema: never
+      table-name: SPRING_SESSION
+  thymeleaf:
+    cache: true
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2MB
+
+server:
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      timeout: 12h
+      cookie:
+        http-only: true
+        same-site: lax
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  name: SkillReady Job Finder
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+  hmac-secret: ${APP_HMAC_SECRET:dev-only-insecure-hmac-secret-change-in-prod-32bytes!}
+  cron-secret: ${CRON_SECRET:dev-only-cron-secret-change-in-prod!}
+  mail:
+    mode: ${APP_MAIL_MODE:preview}
+    from: ${APP_MAIL_FROM:noreply@skillready.local}
+    preview-dir: ${APP_MAIL_PREVIEW_DIR:./data/mail-preview}
+  readiness:
+    profile-weight: 0.40
+    mock-weight: 0.60
+    default-question-count: 10
+    default-duration-minutes: 15
+  security:
+    max-failed-attempts: 5
+    lock-duration-minutes: 15
+    verification-token-hours: 24
+    reset-token-minutes: 60
+  seed:
+    enabled: false

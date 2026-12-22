@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Email Alerts Unsubscribed')}"></head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="max-w-md mx-auto my-20 bg-white rounded-xl border border-slate-200 p-8 text-center shadow-sm">
+    <h1 class="text-xl font-bold" th:text="${success} ? 'Unsubscribed from Job Alerts' : 'Invalid Unsubscribe Link'"></h1>
+    <p class="mt-2 text-sm text-slate-600"
+       th:text="${success} ? 'You will no longer receive automated job alert emails. You can re-enable them anytime from your Profile page.' : 'This link could not be verified.'"></p>
+    <a th:href="@{/}" class="inline-block mt-6 px-5 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold">Go to Home</a>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

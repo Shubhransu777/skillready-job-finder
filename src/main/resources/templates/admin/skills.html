@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Manage Skills')}"></head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+<main class="max-w-5xl w-full mx-auto px-4 py-8 space-y-6">
+    <h1 class="text-2xl font-bold">Skills Taxonomy</h1>
+    <form th:action="@{/admin/skills}" method="post" class="bg-white rounded-xl border border-slate-200 p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
+        <input name="name" required placeholder="Skill name" class="rounded-lg border border-slate-300 px-3 py-2"/>
+        <select name="category" class="rounded-lg border border-slate-300 px-3 py-2 bg-white">
+            <option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.label}"></option>
+        </select>
+        <input name="description" placeholder="Short description" class="rounded-lg border border-slate-300 px-3 py-2"/>
+        <button type="submit" class="rounded-lg bg-indigo-600 text-white font-semibold px-4 py-2">+ Add Skill</button>
+    </form>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div th:each="sk : ${skills}" class="bg-white rounded-xl border border-slate-200 p-4 text-sm">
+            <p class="font-bold text-slate-900" th:text="${sk.name}"></p>
+            <p class="text-xs text-indigo-600 font-medium" th:text="${sk.category.label}"></p>
+            <p class="text-xs text-slate-500 mt-1" th:text="${sk.description}"></p>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

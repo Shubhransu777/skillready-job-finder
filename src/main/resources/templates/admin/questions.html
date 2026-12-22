@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Mock Question Bank')}"></head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+<main class="max-w-6xl w-full mx-auto px-4 py-8 space-y-6">
+    <h1 class="text-2xl font-bold">Mock Question Bank</h1>
+    <form th:action="@{/admin/questions}" method="post" class="bg-white rounded-xl border border-slate-200 p-6 space-y-3 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <select name="skillId" required class="rounded-lg border border-slate-300 px-3 py-2 bg-white">
+                <option th:each="sk : ${skills}" th:value="${sk.id}" th:text="${sk.name}"></option>
+            </select>
+            <select name="sectorScope" class="rounded-lg border border-slate-300 px-3 py-2 bg-white">
+                <option th:each="sc : ${sectorScopes}" th:value="${sc.name()}" th:text="${sc.name()}"></option>
+            </select>
+            <select name="difficulty" class="rounded-lg border border-slate-300 px-3 py-2 bg-white">
+                <option th:each="d : ${difficulties}" th:value="${d.name()}" th:text="${d.name()}"></option>
+            </select>
+        </div>
+        <textarea name="questionText" rows="2" required placeholder="Question text..." class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input name="optionA" required placeholder="Option A" class="rounded-lg border border-slate-300 px-3 py-2"/>
+            <input name="optionB" required placeholder="Option B" class="rounded-lg border border-slate-300 px-3 py-2"/>
+            <input name="optionC" required placeholder="Option C" class="rounded-lg border border-slate-300 px-3 py-2"/>
+            <input name="optionD" required placeholder="Option D" class="rounded-lg border border-slate-300 px-3 py-2"/>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <select name="correctOption" class="rounded-lg border border-slate-300 px-3 py-2 bg-white">
+                <option value="A">Correct: A</option><option value="B">Correct: B</option><option value="C">Correct: C</option><option value="D">Correct: D</option>
+            </select>
+            <input name="explanation" placeholder="Explanation shown after mock..." class="sm:col-span-2 rounded-lg border border-slate-300 px-3 py-2"/>
+            <button type="submit" class="rounded-lg bg-indigo-600 text-white font-semibold">+ Add Question</button>
+        </div>
+    </form>
+
+    <div class="space-y-2">
+        <div th:each="q : ${questions}" class="bg-white rounded-lg border border-slate-200 p-4 text-sm">
+            <div class="flex justify-between text-xs text-slate-500 mb-1">
+                <span th:text="${q.skill.name} + ' • ' + ${q.sectorScope} + ' • ' + ${q.difficulty}"></span>
+                <span class="font-bold text-emerald-700" th:text="'Answer: ' + ${q.correctOption}"></span>
+            </div>
+            <p class="font-medium text-slate-900" th:text="${q.questionText}"></p>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

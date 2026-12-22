@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Email Alert Outbox')}"></head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+<main class="max-w-7xl w-full mx-auto px-4 py-8">
+    <h1 class="text-2xl font-bold mb-6">Email Alert Outbox &amp; Delivery Logs</h1>
+    <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-sm">
+        <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b">
+            <tr><th class="px-4 py-3">Recipient</th><th class="px-4 py-3">Subject</th><th class="px-4 py-3">Type</th><th class="px-4 py-3">Match</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Attempts</th><th class="px-4 py-3">Action</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+            <tr th:if="${#lists.isEmpty(outbox)}"><td colspan="7" class="px-4 py-8 text-center text-slate-500">No alert emails queued yet.</td></tr>
+            <tr th:each="n : ${outbox}">
+                <td class="px-4 py-3 text-xs" th:text="${n.recipientEmail}"></td>
+                <td class="px-4 py-3 text-xs font-medium" th:text="${n.subject}"></td>
+                <td class="px-4 py-3 text-xs" th:text="${n.digestType}"></td>
+                <td class="px-4 py-3 text-xs" th:text="${n.matchScore != null ? n.matchScore + '%' : '—'}"></td>
+                <td class="px-4 py-3 text-xs font-bold" th:classappend="${n.status.name() == 'SENT'} ? 'text-emerald-700' : (${n.status.name() == 'FAILED'} ? 'text-rose-600' : 'text-amber-600')" th:text="${n.status}"></td>
+                <td class="px-4 py-3 text-xs" th:text="${n.attempts}"></td>
+                <td class="px-4 py-3">
+                    <form th:if="${n.status.name() != 'SENT'}" th:action="@{/admin/alerts/{id}/retry(id=${n.id})}" method="post">
+                        <button type="submit" class="px-2.5 py-1 rounded bg-indigo-600 text-white text-xs font-semibold">Retry</button>
+                    </form>
+                    <p th:if="${n.lastError}" class="text-[11px] text-rose-600 mt-1" th:text="${n.lastError}"></p>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

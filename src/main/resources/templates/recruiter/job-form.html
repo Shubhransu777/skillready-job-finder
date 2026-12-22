@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Post / Edit Job Opening')}"></head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <h1 class="text-3xl font-bold mb-6" th:text="${job.id != null} ? 'Edit Job Opening' : 'Post New Job Opening'"></h1>
+    <form th:action="@{/recruiter/jobs/save}" method="post" class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5 text-sm">
+        <input type="hidden" name="id" th:value="${job.id}"/>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div><label class="block font-medium mb-1">Job Title *</label><input name="title" th:value="${job.title}" required class="w-full rounded-lg border border-slate-300 px-3 py-2"/></div>
+            <div><label class="block font-medium mb-1">Organization / Dept *</label><input name="organization" th:value="${job.organization}" required class="w-full rounded-lg border border-slate-300 px-3 py-2"/></div>
+            <div>
+                <label class="block font-medium mb-1">Sector *</label>
+                <select name="sector" class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white">
+                    <option th:each="s : ${sectors}" th:value="${s.name()}" th:text="${s.label}" th:selected="${s == job.sector}"></option>
+                </select>
+            </div>
+            <div>
+                <label class="block font-medium mb-1">Employment Type *</label>
+                <select name="employmentType" class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white">
+                    <option th:each="t : ${employmentTypes}" th:value="${t.name()}" th:text="${t.label}" th:selected="${t == job.employmentType}"></option>
+                </select>
+            </div>
+            <div>
+                <label class="block font-medium mb-1">Work Mode</label>
+                <select name="workMode" class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white">
+                    <option th:each="wm : ${workModes}" th:value="${wm.name()}" th:text="${wm.label}" th:selected="${wm == job.workMode}"></option>
+                </select>
+            </div>
+            <div><label class="block font-medium mb-1">Location *</label><input name="location" th:value="${job.location}" required placeholder="New Delhi / Bengaluru / Remote" class="w-full rounded-lg border border-slate-300 px-3 py-2"/></div>
+            <div><label class="block font-medium mb-1">Min Qualification</label>
+                <select name="qualificationMin" class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white">
+                    <option value="">Any</option>
+                    <option th:each="q : ${qualifications}" th:value="${q}" th:text="${q}" th:selected="${q == job.qualificationMin}"></option>
+                </select>
+            </div>
+            <div><label class="block font-medium mb-1">Salary / Pay Scale Display</label><input name="salaryDisplay" th:value="${job.salaryDisplay}" placeholder="e.g. Pay Level 7 or ₹9L–₹16L LPA" class="w-full rounded-lg border border-slate-300 px-3 py-2"/></div>
+            <div><label class="block font-medium mb-1">Min Experience (yrs)</label><input type="number" step="0.5" name="experienceMin" th:value="${job.experienceMin != null ? job.experienceMin : 0}" class="w-full rounded-lg border border-slate-300 px-3 py-2"/></div>
+            <div><label class="block font-medium mb-1">Max Experience (yrs)</label><input type="number" step="0.5" name="experienceMax" th:value="${job.experienceMax}" class="w-full rounded-lg border border-slate-300 px-3 py-2"/></div>
+            <div><label class="block font-medium mb-1">Vacancies</label><input type="number" name="vacancies" th:value="${job.vacancies}" class="w-full rounded-lg border border-slate-300 px-3 py-2"/></div>
+            <div><label class="block font-medium mb-1">Application Deadline</label><input type="date" name="deadline" th:value="${job.deadline}" class="w-full rounded-lg border border-slate-300 px-3 py-2"/></div>
+            <div class="sm:col-span-2"><label class="block font-medium mb-1">Official Apply URL</label><input type="url" name="applyUrl" th:value="${job.applyUrl}" class="w-full rounded-lg border border-slate-300 px-3 py-2"/></div>
+        </div>
+
+        <fieldset class="border border-sky-200 bg-sky-50/50 rounded-lg p-4">
+            <legend class="text-xs font-bold text-sky-800 px-2">Contractual / Government Metadata (Optional)</legend>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2">
+                <input name="contractDurationMonths" type="number" th:value="${job.contractDurationMonths}" placeholder="Contract Months (e.g. 12)" class="rounded-lg border border-slate-300 px-3 py-2 bg-white"/>
+                <label class="flex items-center gap-2 text-xs"><input type="checkbox" name="renewable" value="true" th:checked="${job.renewable}"/> Renewable Contract</label>
+                <input name="department" th:value="${job.department}" placeholder="Ministry / Dept" class="rounded-lg border border-slate-300 px-3 py-2 bg-white"/>
+                <input name="notificationNumber" th:value="${job.notificationNumber}" placeholder="Notification No." class="rounded-lg border border-slate-300 px-3 py-2 bg-white"/>
+                <input name="examName" th:value="${job.examName}" placeholder="Exam Name (e.g. SSC CGL)" class="rounded-lg border border-slate-300 px-3 py-2 bg-white"/>
+                <input name="applicationFee" th:value="${job.applicationFee}" placeholder="Application Fee" class="rounded-lg border border-slate-300 px-3 py-2 bg-white"/>
+                <input name="ageLimitMin" type="number" th:value="${job.ageLimitMin}" placeholder="Min Age" class="rounded-lg border border-slate-300 px-3 py-2 bg-white"/>
+                <input name="ageLimitMax" type="number" th:value="${job.ageLimitMax}" placeholder="Max Age" class="rounded-lg border border-slate-300 px-3 py-2 bg-white"/>
+                <input name="reservationNotes" th:value="${job.reservationNotes}" placeholder="Reservation Notes" class="rounded-lg border border-slate-300 px-3 py-2 bg-white"/>
+            </div>
+        </fieldset>
+
+        <div><label class="block font-medium mb-1">Description *</label><textarea name="description" rows="4" required th:text="${job.description}" class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea></div>
+        <div><label class="block font-medium mb-1">Responsibilities</label><textarea name="responsibilities" rows="3" th:text="${job.responsibilities}" class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea></div>
+
+        <div>
+            <p class="font-medium mb-2">Required Skills</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <label th:each="sk : ${allSkills}" class="flex items-center gap-1.5 border border-slate-200 rounded px-2 py-1.5">
+                    <input type="checkbox" name="requiredSkillIds" th:value="${sk.id}" th:checked="${reqIds.contains(sk.id)}"/>
+                    <span th:text="${sk.name}"></span>
+                </label>
+            </div>
+        </div>
+        <div>
+            <p class="font-medium mb-2">Preferred (Bonus) Skills</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <label th:each="sk : ${allSkills}" class="flex items-center gap-1.5 border border-slate-200 rounded px-2 py-1.5">
+                    <input type="checkbox" name="preferredSkillIds" th:value="${sk.id}" th:checked="${prefIds.contains(sk.id)}"/>
+                    <span th:text="${sk.name}"></span>
+                </label>
+            </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-sm font-medium text-indigo-700">
+            <input type="checkbox" name="publishNow" value="true" checked/>
+            Publish immediately (Admins publish live &amp; trigger alerts; Recruiters submit for admin approval)
+        </label>
+
+        <div class="flex justify-end gap-3">
+            <a th:href="@{/recruiter/jobs}" class="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 font-semibold">Cancel</a>
+            <button type="submit" class="px-6 py-2.5 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Job</button>
+        </div>
+    </form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

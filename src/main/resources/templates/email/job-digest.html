@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body style="font-family: Arial, sans-serif; background:#f8fafc; padding:24px; color:#0f172a;">
+<div style="max-width:600px; margin:0 auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:28px;">
+    <h2 style="color:#4338ca; margin-top:0;" th:text="${digestTitle}">Your Job Matches</h2>
+    <p th:text="'Hi ' + ${fullName} + ', here are the top recent openings matching your skills:'"></p>
+    <div th:each="item : ${items}" style="border:1px solid #e2e8f0; border-radius:8px; padding:14px; margin:12px 0;">
+        <p style="margin:0; font-size:11px; color:#4338ca; font-weight:bold;"
+           th:text="${item.job.sector.label} + ' • ' + ${item.job.employmentType.label} + ' • ' + ${item.match.score} + '% Match'"></p>
+        <p style="margin:4px 0; font-weight:bold; font-size:15px;" th:text="${item.job.title}"></p>
+        <p style="margin:0 0 8px; font-size:13px; color:#475569;" th:text="${item.job.organization} + ' — ' + ${item.job.location}"></p>
+        <a th:href="${item.jobUrl}" style="font-size:12px; color:#4f46e5; font-weight:bold; margin-right:12px;">View Details</a>
+        <a th:href="${item.mockUrl}" style="font-size:12px; color:#059669; font-weight:bold;">Take Mock Session</a>
+    </div>
+    <p style="font-size:11px; color:#94a3b8; margin-top:20px;">
+        <a th:href="${profileUrl}" style="color:#6366f1;">Alert Settings</a> •
+        <a th:href="${unsubscribeUrl}" style="color:#94a3b8;">Unsubscribe</a>
+    </p>
+</div>
+</body>
+</html>

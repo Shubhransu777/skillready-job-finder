@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Admin Console')}"></head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+<main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div class="flex flex-wrap justify-between items-center gap-3">
+        <h1 class="text-3xl font-bold text-slate-900">Admin Console</h1>
+        <div class="flex flex-wrap gap-2 text-sm">
+            <a th:href="@{/recruiter/jobs/new}" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold">+ Post Job</a>
+            <a th:href="@{/admin/skills}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white font-semibold">Skills</a>
+            <a th:href="@{/admin/questions}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white font-semibold">Question Bank</a>
+            <a th:href="@{/admin/alerts}" class="px-4 py-2 rounded-lg border border-slate-300 bg-white font-semibold">Email Outbox</a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 text-center">
+        <div class="bg-white rounded-xl border border-slate-200 p-4"><p class="text-xs text-slate-500">Published</p><p class="text-2xl font-black text-emerald-700" th:text="${publishedJobs}"></p></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4"><p class="text-xs text-slate-500">Drafts</p><p class="text-2xl font-black text-amber-600" th:text="${draftJobs}"></p></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4"><p class="text-xs text-slate-500">Seekers</p><p class="text-2xl font-black text-indigo-700" th:text="${seekersCount}"></p></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4"><p class="text-xs text-slate-500">Mock Qs</p><p class="text-2xl font-black text-slate-900" th:text="${questionsCount}"></p></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4"><p class="text-xs text-slate-500">Mails Sent</p><p class="text-2xl font-black text-emerald-700" th:text="${sentEmails}"></p></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4"><p class="text-xs text-slate-500">Mails Failed</p><p class="text-2xl font-black text-rose-600" th:text="${failedEmails}"></p></div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-sm">
+        <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b">
+            <tr><th class="px-5 py-3">Job</th><th class="px-4 py-3">Sector</th><th class="px-4 py-3">Type</th><th class="px-4 py-3">Status</th><th class="px-5 py-3 text-right">Actions</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+            <tr th:each="job : ${jobs}">
+                <td class="px-5 py-3"><a th:href="@{/jobs/{id}(id=${job.id})}" class="font-semibold hover:text-indigo-700" th:text="${job.title}"></a><p class="text-xs text-slate-500" th:text="${job.organization}"></p></td>
+                <td class="px-4 py-3" th:text="${job.sector.label}"></td>
+                <td class="px-4 py-3" th:text="${job.employmentType.label}"></td>
+                <td class="px-4 py-3"><span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100" th:text="${job.status}"></span></td>
+                <td class="px-5 py-3 text-right space-x-2">
+                    <form th:if="${job.status.name() != 'PUBLISHED'}" th:action="@{/admin/jobs/{id}/publish(id=${job.id})}" method="post" class="inline">
+                        <button type="submit" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-semibold">Publish &amp; Alert</button>
+                    </form>
+                    <form th:if="${job.status.name() == 'PUBLISHED'}" th:action="@{/admin/jobs/{id}/close(id=${job.id})}" method="post" class="inline">
+                        <button type="submit" class="px-3 py-1 rounded bg-slate-700 text-white text-xs font-semibold">Close</button>
+                    </form>
+                    <a th:href="@{/recruiter/jobs/{id}/edit(id=${job.id})}" class="text-xs text-indigo-600 font-semibold hover:underline">Edit</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

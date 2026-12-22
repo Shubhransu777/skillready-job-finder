@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}"/>
+    <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}"/>
+    <title th:text="${title} + ' | SkillReady Job Finder'">SkillReady Job Finder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script>
+        document.addEventListener('htmx:configRequest', function (evt) {
+            const token = document.querySelector('meta[name="_csrf"]')?.content;
+            const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+            if (token && header) evt.detail.headers[header] = token;
+        });
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+<nav th:fragment="navbar" class="bg-white border-b border-slate-200 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16 items-center">
+            <a th:href="@{/}" class="flex items-center gap-2 font-bold text-xl text-indigo-700">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-indigo-600 text-white text-sm font-black">SR</span>
+                <span>SkillReady <span class="text-slate-800 font-semibold">Jobs</span></span>
+            </a>
+
+            <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+                <a th:href="@{/jobs}" class="hover:text-indigo-600">Browse Jobs</a>
+                <a th:href="@{/jobs(sector='GOVERNMENT')}" class="hover:text-indigo-600">Govt Openings</a>
+                <a th:href="@{/jobs(sector='PRIVATE')}" class="hover:text-indigo-600">Private Openings</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/dashboard}" class="hover:text-indigo-600">Dashboard</a>
+                <a sec:authorize="hasRole('JOB_SEEKER')" th:href="@{/profile}" class="hover:text-indigo-600">Profile &amp; Alerts</a>
+                <a sec:authorize="hasAnyRole('RECRUITER','ADMIN')" th:href="@{/recruiter/jobs}" class="hover:text-indigo-600">Recruiter</a>
+                <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin}" class="hover:text-indigo-600">Admin</a>
+            </div>
+
+            <div class="flex items-center gap-3 text-sm">
+                <div sec:authorize="isAnonymous()" class="flex items-center gap-2">
+                    <a th:href="@{/auth/login}" class="px-4 py-2 rounded-lg font-medium text-slate-700 hover:bg-slate-100">Sign In</a>
+                    <a th:href="@{/auth/register}" class="px-4 py-2 rounded-lg font-medium bg-indigo-600 text-white hover:bg-indigo-700">Register</a>
+                </div>
+                <div sec:authorize="isAuthenticated()" class="flex items-center gap-3">
+                    <span class="hidden sm:inline text-slate-500 text-xs" sec:authentication="name"></span>
+                    <form th:action="@{/auth/logout}" method="post">
+                        <button type="submit" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium">
+                            Sign Out
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div th:fragment="alerts" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+    <div th:if="${successMessage}" class="mb-3 rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="mb-3 rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800" th:text="${errorMessage}"></div>
+</div>
+
+<footer th:fragment="footer" class="mt-auto border-t border-slate-200 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 gap-2">
+        <p>© 2026 SkillReady Job Finder — Built with Spring Boot 4, Java 25, Supabase &amp; Vercel.</p>
+        <div class="flex gap-4">
+            <a th:href="@{/jobs(sector='GOVERNMENT')}" class="hover:text-slate-700">Government Jobs</a>
+            <a th:href="@{/jobs(sector='PRIVATE')}" class="hover:text-slate-700">Private Jobs</a>
+            <a th:href="@{/jobs(employmentType='CONTRACTUAL')}" class="hover:text-slate-700">Contractual</a>
+            <a th:href="@{/jobs(employmentType='PERMANENT')}" class="hover:text-slate-700">Permanent</a>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Create Account')}"></head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<main class="max-w-md w-full mx-auto my-12 px-4">
+    <div class="bg-white rounded-xl border border-slate-200 p-8 shadow-sm">
+        <h1 class="text-2xl font-bold text-slate-900">Create your account</h1>
+        <p class="text-sm text-slate-500 mt-1">Get skill-matched Govt &amp; Private job alerts directly in your inbox.</p>
+
+        <form th:action="@{/auth/register}" th:object="${form}" method="post" class="mt-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+                <input type="text" th:field="*{fullName}" required placeholder="Aarav Sharma"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"/>
+                <p class="text-xs text-rose-600 mt-1" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
+                <input type="email" th:field="*{email}" required placeholder="you@example.com"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"/>
+                <p class="text-xs text-rose-600 mt-1" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Password (min 8 chars)</label>
+                <input type="password" th:field="*{password}" required minlength="8" placeholder="At least 8 characters"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"/>
+                <p class="text-xs text-rose-600 mt-1" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Account Type</label>
+                <select th:field="*{role}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                    <option value="JOB_SEEKER">Job Seeker (Find jobs, mocks &amp; alerts)</option>
+                    <option value="RECRUITER">Recruiter (Post job openings)</option>
+                </select>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 text-sm">
+                Create Account
+            </button>
+        </form>
+
+        <p class="mt-6 text-center text-sm text-slate-600">
+            Already registered?
+            <a th:href="@{/auth/login}" class="text-indigo-600 font-semibold hover:underline">Sign in</a>
+        </p>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

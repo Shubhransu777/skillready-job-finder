@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head th:replace="~{fragments/layout :: head(${job.title})}"></head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Left main details -->
+    <div class="lg:col-span-2 space-y-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex flex-wrap gap-2 mb-3">
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full"
+                      th:classappend="${job.sector.name() == 'GOVERNMENT'} ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'"
+                      th:text="${job.sector.label}"></span>
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full"
+                      th:classappend="${job.employmentType.name() == 'PERMANENT'} ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'"
+                      th:text="${job.employmentType.label}"></span>
+                <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700" th:text="${job.workMode.label}"></span>
+                <span th:if="${job.contractDurationMonths != null}" class="text-xs px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200"
+                      th:text="'Contract: ' + ${job.contractDurationMonths} + ' months' + (${job.renewable} ? ' (Renewable)' : '')"></span>
+            </div>
+
+            <h1 class="text-3xl font-bold text-slate-900" th:text="${job.title}">Title</h1>
+            <p class="text-slate-600 mt-1 text-lg" th:text="${job.organization} + ' • ' + ${job.location}"></p>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-5 border-t border-slate-100 text-sm">
+                <div>
+                    <p class="text-xs text-slate-500">Salary / Pay Scale</p>
+                    <p class="font-semibold text-slate-900" th:text="${job.salaryDisplay != null ? job.salaryDisplay : 'Not disclosed'}"></p>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500">Qualification</p>
+                    <p class="font-semibold text-slate-900" th:text="${job.qualificationMin != null ? job.qualificationMin : 'Any'}"></p>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500">Vacancies</p>
+                    <p class="font-semibold text-slate-900" th:text="${job.vacancies != null ? job.vacancies : '—'}"></p>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500">Application Deadline</p>
+                    <p class="font-semibold text-rose-700" th:text="${job.deadline != null ? job.deadline : 'Rolling'}"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Govt / Contract specific metadata -->
+        <div th:if="${job.sector.name() == 'GOVERNMENT'}" class="bg-amber-50 rounded-xl border border-amber-200 p-6">
+            <h2 class="font-bold text-amber-900 text-lg mb-3">Official Government Notification Details</h2>
+            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <div th:if="${job.department}"><dt class="text-amber-700 text-xs">Department / Ministry</dt><dd class="font-medium text-amber-950" th:text="${job.department}"></dd></div>
+                <div th:if="${job.notificationNumber}"><dt class="text-amber-700 text-xs">Notification No.</dt><dd class="font-medium text-amber-950" th:text="${job.notificationNumber}"></dd></div>
+                <div th:if="${job.examName}"><dt class="text-amber-700 text-xs">Exam Name</dt><dd class="font-medium text-amber-950" th:text="${job.examName}"></dd></div>
+                <div th:if="${job.ageLimitMin != null or job.ageLimitMax != null}">
+                    <dt class="text-amber-700 text-xs">Age Limit</dt>
+                    <dd class="font-medium text-amber-950" th:text="(${job.ageLimitMin != null ? job.ageLimitMin : 'Any'}) + ' – ' + (${job.ageLimitMax != null ? job.ageLimitMax : 'Any'}) + ' yrs'"></dd>
+                </div>
+                <div th:if="${job.applicationFee}"><dt class="text-amber-700 text-xs">Application Fee</dt><dd class="font-medium text-amber-950" th:text="${job.applicationFee}"></dd></div>
+                <div th:if="${job.reservationNotes}"><dt class="text-amber-700 text-xs">Reservation Notes</dt><dd class="font-medium text-amber-950" th:text="${job.reservationNotes}"></dd></div>
+            </dl>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5">
+            <div>
+                <h2 class="font-bold text-lg text-slate-900 mb-2">Role Overview</h2>
+                <p class="text-sm text-slate-700 whitespace-pre-line" th:text="${job.description}"></p>
+            </div>
+            <div th:if="${job.responsibilities != null and !job.responsibilities.isBlank()}">
+                <h2 class="font-bold text-lg text-slate-900 mb-2">Key Responsibilities</h2>
+                <p class="text-sm text-slate-700 whitespace-pre-line" th:text="${job.responsibilities}"></p>
+            </div>
+            <div>
+                <h2 class="font-bold text-lg text-slate-900 mb-2">Skills Evaluated</h2>
+                <div class="flex flex-wrap gap-2">
+                    <span th:each="js : ${jobSkills}" class="px-3 py-1 rounded-full text-xs border"
+                          th:classappend="${js.required} ? 'bg-indigo-50 border-indigo-200 text-indigo-800 font-semibold' : 'bg-slate-50 border-slate-200 text-slate-600'"
+                          th:text="${js.skill.name} + (${js.required} ? ' (Required)' : ' (Preferred)')"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right sidebar: Readiness, Match %, Mock CTA & Apply -->
+    <aside id="readiness" class="space-y-5">
+        <div sec:authorize="isAnonymous()" class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm text-center">
+            <h2 class="font-bold text-lg">Check Your Readiness Score</h2>
+            <p class="text-sm text-slate-600 mt-2">Sign in to see your skill match %, attend a timed Mock Session, and get email alerts for similar roles.</p>
+            <a th:href="@{/auth/login}" class="block mt-4 w-full py-2.5 rounded-lg bg-indigo-600 text-white font-semibold text-sm hover:bg-indigo-700">Sign In to Start</a>
+            <a th:href="@{/auth/register}" class="block mt-2 w-full py-2.5 rounded-lg border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50">Create Free Account</a>
+        </div>
+
+        <div sec:authorize="isAuthenticated()" class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex justify-between items-center">
+                <h2 class="font-bold text-lg">Readiness Check</h2>
+                <span th:if="${match != null}" class="px-3 py-1 rounded-full text-xs font-bold border"
+                      th:classappend="${match.scoreBadgeClass()}"
+                      th:text="${match.score} + '% Skill Match'"></span>
+            </div>
+
+            <div th:if="${latestMock != null}" class="rounded-lg bg-slate-50 border border-slate-200 p-4">
+                <p class="text-xs text-slate-500 uppercase font-semibold">Latest Mock Readiness</p>
+                <div class="flex items-baseline justify-between mt-1">
+                    <span class="text-3xl font-black text-indigo-700" th:text="${latestMock.readinessScore} + '%'">0%</span>
+                    <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800"
+                          th:text="${latestMock.readinessTier != null ? latestMock.readinessTier.label : ''}">Tier</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1" th:text="'Mock Accuracy: ' + ${latestMock.mockScore} + '% (' + ${latestMock.correctCount} + '/' + ${latestMock.totalQuestions} + ')'"></p>
+                <a th:href="@{/mock/{id}/report(id=${latestMock.id})}" class="inline-block mt-2 text-xs font-semibold text-indigo-600 hover:underline">View full report →</a>
+            </div>
+
+            <form th:action="@{/jobs/{id}/mock/start(id=${job.id})}" method="post">
+                <button type="submit" class="w-full py-3 rounded-lg bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 shadow-sm">
+                    <span th:text="${latestMock != null} ? 'Retake Mock Readiness Session' : 'Start Mock Readiness Session'">Start Mock</span>
+                </button>
+            </form>
+
+            <div th:if="${match != null}" class="space-y-3 pt-3 border-t border-slate-100 text-xs">
+                <div th:if="${!#lists.isEmpty(match.matchedSkills)}">
+                    <p class="font-semibold text-emerald-700 mb-1">Matched Required Skills</p>
+                    <div class="flex flex-wrap gap-1">
+                        <span th:each="s : ${match.matchedSkills}" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200" th:text="${s}"></span>
+                    </div>
+                </div>
+                <div th:if="${!#lists.isEmpty(match.missingSkills)}">
+                    <p class="font-semibold text-rose-700 mb-1">Missing Skills to Prepare</p>
+                    <div class="flex flex-wrap gap-1">
+                        <span th:each="s : ${match.missingSkills}" class="px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200" th:text="${s}"></span>
+                    </div>
+                </div>
+                <div th:if="${!#lists.isEmpty(match.warnings)}" class="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-amber-900">
+                    <p class="font-semibold mb-1">Eligibility Notes</p>
+                    <ul class="list-disc pl-4 space-y-0.5">
+                        <li th:each="w : ${match.warnings}" th:text="${w}"></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div sec:authorize="isAuthenticated()" class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-3">
+            <h2 class="font-bold text-lg">Apply &amp; Bookmark</h2>
+
+            <div th:if="${application != null}" class="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800">
+                <strong>Applied!</strong> Current status: <span th:text="${application.status}">APPLIED</span>
+            </div>
+
+            <form th:if="${application == null}" th:action="@{/jobs/{id}/apply(id=${job.id})}" method="post" class="space-y-2">
+                <textarea name="coverNote" rows="2" placeholder="Optional short note for recruiter..."
+                          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"></textarea>
+                <button type="submit" class="w-full py-2.5 rounded-lg bg-indigo-600 text-white font-semibold text-sm hover:bg-indigo-700">
+                    Track Application on Portal
+                </button>
+            </form>
+
+            <a th:if="${job.applyUrl != null and !job.applyUrl.isBlank()}" th:href="${job.applyUrl}" target="_blank" rel="noopener noreferrer"
+               class="block text-center w-full py-2.5 rounded-lg border border-indigo-300 text-indigo-700 font-semibold text-sm hover:bg-indigo-50">
+                Open Official Apply Link ↗
+            </a>
+
+            <form th:action="@{/jobs/{id}/save(id=${job.id})}" method="post">
+                <button type="submit" class="w-full py-2 rounded-lg border border-slate-300 text-slate-700 font-medium text-sm hover:bg-slate-50"
+                        th:text="${saved} ? '★ Saved (Click to Remove)' : '☆ Save Job'"></button>
+            </form>
+        </div>
+    </aside>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

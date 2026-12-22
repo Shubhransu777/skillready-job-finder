@@ -1,0 +1,102 @@
+package com.jobfinder.profile;
+
+import com.jobfinder.auth.CustomUserDetails;
+import com.jobfinder.auth.UserRepository;
+import com.jobfinder.common.Enums.AlertFrequency;
+import com.jobfinder.common.Enums.EmploymentTypePreference;
+import com.jobfinder.common.Enums.Proficiency;
+import com.jobfinder.common.Enums.SectorPreference;
+import com.jobfinder.common.Enums.WorkModePreference;
+import com.jobfinder.common.QualificationRank;
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+@RequestMapping("/profile")
+public class ProfileController {
+
+    private final ProfileService profileService;
+    private final UserRepository userRepository;
+
+    public ProfileController(ProfileService profileService, UserRepository userRepository) {
+        this.profileService = profileService;
+        this.userRepository = userRepository;
+    }
+
+    @GetMapping
+    public String profilePage(@AuthenticationPrincipal CustomUserDetails principal, Model model) {
+        Long userId = principal.getId();
+        var user = userRepository.findById(userId).orElseThrow();
+        List<UserSkill> userSkills = profileService.getUserSkills(userId);
+        Map<Long, String> skillProfMap = new HashMap<>();
+        for (UserSkill us : userSkills) {
+            skillProfMap.put(us.getSkill().getId(), us.getProficiency().name());
+        }
+
+        model.addAttribute("account", user);
+        model.addAttribute("profile", profileService.getOrCreateProfile(userId));
+        model.addAttribute("alertPref", profileService.getOrCreateAlertPreference(userId));
+        model.addAttribute("allSkills", profileService.getAllSkills());
+        model.addAttribute("skillProfMap", skillProfMap);
+        model.addAttribute("qualifications", QualificationRank.OPTIONS);
+        model.addAttribute("sectorPrefs", SectorPreference.values());
+        model.addAttribute("employmentPrefs", EmploymentTypePreference.values());
+        model.addAttribute("workModePrefs", WorkModePreference.values());
+        model.addAttribute("proficiencies", Proficiency.values());
+        model.addAttribute("alertFrequencies", AlertFrequency.values());
+        return "profile/edit";
+    }
+
+    @PostMapping
+    public String updateProfile(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @RequestParam(required = false) String fullName,
+            @RequestParam(required = false) String headline,
+            @RequestParam(required = false) String summary,
+            @RequestParam(required = false) String qualification,
+            @RequestParam(required = false) String specialization,
+            @RequestParam(required = false, defaultValue = "0") BigDecimal experienceYears,
+            @RequestParam(required = false) Integer age,
+            @RequestParam(required = false) String currentLocation,
+            @RequestParam(required = false) String preferredLocations,
+            @RequestParam(required = false) SectorPreference preferredSector,
+            @RequestParam(required = false) EmploymentTypePreference preferredEmploymentType,
+            @RequestParam(required = false) WorkModePreference preferredWorkMode,
+            @RequestParam(required = false) Integer minExpectedSalary,
+            @RequestParam(required = false, defaultValue = "false") boolean alertEnabled,
+            @RequestParam(required = false) AlertFrequency alertFrequency,
+            @RequestParam(required = false, defaultValue = "60") int minMatchScore,
+            @RequestParam MultiValueMap<String, String> allParams,
+            RedirectAttributes redirectAttributes
+    ) {
+        Map<Long, Proficiency> selectedSkills = new HashMap<>();
+        List<String> checkedIds = allParams.getOrDefault("skillIds", List.of());
+        for (String idStr : checkedIds) {
+            try {
+                Long skillId = Long.parseLong(idStr);
+                String profStr = allParams.getFirst("proficiency_" + skillId);
+                Proficiency prof = (profStr != null) ? Proficiency.valueOf(profStr) : Proficiency.INTERMEDIATE;
+                selectedSkills.put(skillId, prof);
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+
+        profileService.updateProfile(
+                principal.getId(), fullName, headline, summary, qualification, specialization,
+                experienceYears, age, currentLocation, preferredLocations,
+                preferredSector, preferredEmploymentType, preferredWorkMode, minExpectedSalary,
+                selectedSkills, alertEnabled, alertFrequency, minMatchScore
+        );
+
+        redirectAttributes.addFlashAttribute("successMessage", "Profile, skills, and alert preferences saved.");
+        return "redirect:/profile";
+    }
+}
