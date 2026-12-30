@@ -9,8 +9,23 @@
     <h1 class="text-3xl font-bold text-slate-900 mb-2">Profile, Skills &amp; Email Alerts</h1>
     <p class="text-sm text-slate-500 mb-6">Your skills and eligibility drive match percentages, mock question selection, and automated job emails.</p>
 
-    <div th:if="${!account.emailVerified}" class="mb-6 rounded-xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">
-        <strong>Email not verified yet.</strong> Click the verification link sent to your email (or logged in dev console) to start receiving automated job alerts.
+    <div th:if="${!account.emailVerified}" class="mb-6 rounded-xl bg-amber-50 border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-amber-900">
+        <span><strong>Email not verified yet.</strong> Verify <span th:text="${account.email}"></span> to start receiving automatic job alerts.</span>
+        <form th:action="@{/profile/resend-verification}" method="post">
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 shrink-0">
+                Resend Verification Email
+            </button>
+        </form>
+    </div>
+
+    <div class="mb-6 rounded-xl bg-emerald-50 border border-emerald-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-emerald-900">
+        <span>Want to test your inbox right now? Send your current top matching openings straight to <strong th:text="${account.email}"></strong>.</span>
+        <form th:action="@{/profile/email-matches}" method="post">
+            <input type="hidden" name="returnTo" value="/profile"/>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shrink-0">
+                ✉ Send Matches Now
+            </button>
+        </form>
     </div>
 
     <form th:action="@{/profile}" method="post" class="space-y-6">

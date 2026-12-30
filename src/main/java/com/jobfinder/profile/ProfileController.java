@@ -1,7 +1,9 @@
 package com.jobfinder.profile;
 
+import com.jobfinder.auth.AuthService;
 import com.jobfinder.auth.CustomUserDetails;
 import com.jobfinder.auth.UserRepository;
+import com.jobfinder.notification.AlertService;
 import com.jobfinder.common.Enums.AlertFrequency;
 import com.jobfinder.common.Enums.EmploymentTypePreference;
 import com.jobfinder.common.Enums.Proficiency;
@@ -25,10 +27,19 @@ public class ProfileController {
 
     private final ProfileService profileService;
     private final UserRepository userRepository;
+    private final AuthService authService;
+    private final AlertService alertService;
 
-    public ProfileController(ProfileService profileService, UserRepository userRepository) {
+    public ProfileController(
+            ProfileService profileService,
+            UserRepository userRepository,
+            AuthService authService,
+            AlertService alertService
+    ) {
         this.profileService = profileService;
         this.userRepository = userRepository;
+        this.authService = authService;
+        this.alertService = alertService;
     }
 
     @GetMapping
@@ -98,5 +109,42 @@ public class ProfileController {
 
         redirectAttributes.addFlashAttribute("successMessage", "Profile, skills, and alert preferences saved.");
         return "redirect:/profile";
+    }
+
+    @PostMapping("/resend-verification")
+    public String resendVerification(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            RedirectAttributes redirectAttributes
+    ) {
+        try {
+            authService.resendVerificationEmail(principal.getId());
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Verification email sent! Please check your inbox (and Spam/Promotions folder).");
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "Could not send verification email right now: " + ex.getMessage());
+        }
+        return "redirect:/profile";
+    }
+
+    @PostMapping("/email-matches")
+    public String emailMatchesNow(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @RequestParam(required = false, defaultValue = "/dashboard") String returnTo,
+            RedirectAttributes redirectAttributes
+    ) {
+        try {
+            int count = alertService.sendCurrentMatchesEmail(principal.getId());
+            if (count > 0) {
+                redirectAttributes.addFlashAttribute("successMessage",
+                        "Sent your top " + count + " matching jobs to your email inbox! Check Spam/Promotions if not in Primary.");
+            } else {
+                redirectAttributes.addFlashAttribute("errorMessage", "No published jobs are available right now.");
+            }
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "Could not send matching jobs email: " + ex.getMessage());
+        }
+        return "redirect:" + ("/profile".equals(returnTo) ? "/profile" : "/dashboard");
     }
 }

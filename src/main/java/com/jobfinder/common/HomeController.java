@@ -1,6 +1,7 @@
 package com.jobfinder.common;
 
 import com.jobfinder.auth.CustomUserDetails;
+import com.jobfinder.auth.UserRepository;
 import com.jobfinder.common.Enums.JobStatus;
 import com.jobfinder.common.Enums.Role;
 import com.jobfinder.job.JobApplicationRepository;
@@ -24,6 +25,7 @@ public class HomeController {
     private final JobApplicationRepository applicationRepository;
     private final MockSessionRepository mockSessionRepository;
     private final ProfileService profileService;
+    private final UserRepository userRepository;
 
     public HomeController(
             JobService jobService,
@@ -31,7 +33,8 @@ public class HomeController {
             SavedJobRepository savedJobRepository,
             JobApplicationRepository applicationRepository,
             MockSessionRepository mockSessionRepository,
-            ProfileService profileService
+            ProfileService profileService,
+            UserRepository userRepository
     ) {
         this.jobService = jobService;
         this.jobRepository = jobRepository;
@@ -39,6 +42,7 @@ public class HomeController {
         this.applicationRepository = applicationRepository;
         this.mockSessionRepository = mockSessionRepository;
         this.profileService = profileService;
+        this.userRepository = userRepository;
     }
 
     @GetMapping("/")
@@ -63,6 +67,7 @@ public class HomeController {
             topMatches = topMatches.subList(0, 6);
         }
         model.addAttribute("user", principal);
+        model.addAttribute("account", userRepository.findById(userId).orElseThrow());
         model.addAttribute("profile", profileService.getOrCreateProfile(userId));
         model.addAttribute("userSkills", profileService.getUserSkills(userId));
         model.addAttribute("alertPref", profileService.getOrCreateAlertPreference(userId));

@@ -98,6 +98,19 @@ public class AuthService {
     }
 
     @Transactional
+    public void resendVerificationEmail(Long userId) {
+        User user = userRepository.findById(userId).orElseThrow();
+        if (user.isEmailVerified()) {
+            return;
+        }
+        VerificationToken vt = createToken(user, TokenType.EMAIL_VERIFY,
+                Instant.now().plus(appProperties.security().verificationTokenHours(), ChronoUnit.HOURS));
+        String verifyUrl = appProperties.baseUrl() + "/auth/verify?token=" + vt.getToken();
+        emailDeliveryService.sendVerificationEmail(user.getEmail(), user.getFullName(), verifyUrl);
+        log.info("Resent verification email to {}", user.getEmail());
+    }
+
+    @Transactional
     public boolean verifyEmail(String token) {
         Optional<VerificationToken> opt = tokenRepository.findByTokenAndTokenType(token, TokenType.EMAIL_VERIFY);
         if (opt.isEmpty() || !opt.get().isValid()) {

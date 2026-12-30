@@ -193,6 +193,72 @@ public class AlertService {
     }
 
     @Transactional
+    public int sendCurrentMatchesEmail(Long userId) {
+        User user = userRepository.findById(userId).orElseThrow();
+        AlertPreference prefs = alertPreferenceRepository.findByUserId(userId).orElse(null);
+        List<JobPosting> allPublished = jobRepository.findByStatusOrderByPublishedAtDesc(JobStatus.PUBLISHED);
+        if (allPublished.isEmpty()) return 0;
+
+        CandidateProfile profile = profileService.getOrCreateProfile(userId);
+        List<UserSkill> userSkills = profileService.getUserSkills(userId);
+
+        List<DigestItem> items = new ArrayList<>();
+        for (JobPosting job : allPublished) {
+            List<JobSkill> jobSkills = jobSkillRepository.findByIdJobId(job.getId());
+            MatchResult match = matchingService.calculateMatch(profile, userSkills, job, jobSkills);
+            items.add(new DigestItem(
+                    job,
+                    match,
+                    appProperties.baseUrl() + "/jobs/" + job.getId(),
+                    appProperties.baseUrl() + "/jobs/" + job.getId() + "#readiness"
+            ));
+        }
+        items.sort(Comparator.comparingInt((DigestItem i) -> i.match().score()).reversed());
+        int threshold = prefs != null ? prefs.getMinMatchScore() : 0;
+        List<DigestItem> filtered = items.stream()
+                .filter(i -> i.match().score() >= threshold)
+                .limit(6)
+                .toList();
+        if (filtered.isEmpty()) {
+            filtered = items.stream().limit(5).toList();
+        }
+
+        String subject = String.format("[%s] Your top %d matching jobs right now",
+                appProperties.name(), filtered.size());
+
+        NotificationOutbox entry = new NotificationOutbox();
+        entry.setUser(user);
+        entry.setJob(null); // nullable summary row avoids duplicate constraint on repeated on-demand requests
+        entry.setDigestType(DigestType.DAILY_DIGEST);
+        entry.setRecipientEmail(user.getEmail());
+        entry.setMatchScore(filtered.get(0).match().score());
+        entry.setSubject(subject);
+        entry = outboxRepository.save(entry);
+
+        try {
+            Map<String, Object> vars = new HashMap<>();
+            vars.put("fullName", user.getFullName());
+            vars.put("items", filtered);
+            vars.put("digestTitle", "Your Top Matching Job Openings");
+            vars.put("profileUrl", appProperties.baseUrl() + "/profile");
+            vars.put("unsubscribeUrl", appProperties.baseUrl() + "/alerts/unsubscribe?token="
+                    + (prefs != null ? prefs.getUnsubscribeToken() : ""));
+            emailDeliveryService.sendHtmlTemplate(user.getEmail(), subject, "email/job-digest", vars);
+            entry.setStatus(NotificationStatus.SENT);
+            entry.setSentAt(Instant.now());
+            entry.setAttempts(entry.getAttempts() + 1);
+            outboxRepository.save(entry);
+            return filtered.size();
+        } catch (Exception e) {
+            entry.setStatus(NotificationStatus.FAILED);
+            entry.setAttempts(entry.getAttempts() + 1);
+            entry.setLastError(e.getMessage());
+            outboxRepository.save(entry);
+            throw new IllegalStateException("Failed to send matching jobs email: " + e.getMessage(), e);
+        }
+    }
+
+    @Transactional
     public int retryPendingOutbox() {
         List<NotificationOutbox> pending = outboxRepository.findByStatusAndAttemptsLessThanOrderByCreatedAtAsc(
                 NotificationStatus.PENDING, MAX_ATTEMPTS);
