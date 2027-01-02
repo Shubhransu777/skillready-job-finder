@@ -8,8 +8,8 @@
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm sticky top-20 z-30 mb-6 flex flex-wrap justify-between items-center gap-4">
         <div>
             <p class="text-xs font-semibold text-indigo-600 uppercase">Mock Readiness Assessment</p>
-            <h1 class="font-bold text-lg text-slate-900" th:text="${session.job.title} + ' — ' + ${session.job.organization}"></h1>
-            <p class="text-xs text-slate-500">Auto-saves every selection • <span th:text="${session.totalQuestions}"></span> questions</p>
+            <h1 class="font-bold text-lg text-slate-900" th:text="${mockSession.job.title} + ' — ' + ${mockSession.job.organization}"></h1>
+            <p class="text-xs text-slate-500">Auto-saves every selection • <span th:text="${mockSession.totalQuestions}"></span> questions</p>
         </div>
         <div class="flex items-center gap-4">
             <div class="text-right">
@@ -19,7 +19,7 @@
         </div>
     </div>
 
-    <form id="mock-form" th:action="@{/mock/{id}/submit(id=${session.id})}" method="post" class="space-y-5">
+    <form id="mock-form" th:action="@{/mock/{id}/submit(id=${mockSession.id})}" method="post" class="space-y-5">
         <div th:each="ans : ${answers}" class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
             <div class="flex justify-between items-center mb-2">
                 <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700"
@@ -35,7 +35,7 @@
                            th:name="'q_' + ${ans.question.id}"
                            th:value="${opt}"
                            th:checked="${ans.selectedOption == opt}"
-                           th:hx-post="@{/mock/{sid}/answer(sid=${session.id})}"
+                           th:hx-post="@{/mock/{sid}/answer(sid=${mockSession.id})}"
                            th:hx-vals="|{'questionId': ${ans.question.id}, 'option': '${opt}'}|"
                            hx-swap="none"
                            class="mt-0.5 text-indigo-600 focus:ring-indigo-500"/>

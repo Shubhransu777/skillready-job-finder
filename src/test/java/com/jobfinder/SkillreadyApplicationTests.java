@@ -1,6 +1,7 @@
 package com.jobfinder;
 
 import com.jobfinder.auth.AuthService;
+import com.jobfinder.auth.CustomUserDetails;
 import com.jobfinder.auth.User;
 import com.jobfinder.auth.UserRepository;
 import com.jobfinder.common.Enums.DigestType;
@@ -27,6 +28,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -123,6 +125,34 @@ class SkillreadyApplicationTests {
 
         assertTrue(alertService.unsubscribeByToken(prefs.getUnsubscribeToken()));
         assertFalse(alertPreferenceRepository.findByUserId(seeker.getId()).orElseThrow().isEnabled());
+    }
+
+    @Test
+    @Transactional
+    void mockSessionPagesRenderWithoutTemplateErrors() throws Exception {
+        User seeker = userRepository.findByEmailIgnoreCase("seeker@skillready.local").orElseThrow();
+        JobPosting job = jobRepository.findAll().stream()
+                .filter(j -> j.getTitle().contains("Backend Engineer"))
+                .findFirst().orElseThrow();
+
+        MockSession session = mockService.startSession(seeker.getId(), job.getId());
+        CustomUserDetails principal = new CustomUserDetails(seeker);
+
+        mockMvc.perform(get("/mock/" + session.getId()).with(user(principal)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Mock Readiness Assessment")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(job.getTitle())));
+
+        List<MockAnswer> answers = mockService.getSessionAnswers(session.getId());
+        Map<Long, String> submitted = new HashMap<>();
+        for (MockAnswer a : answers) {
+            submitted.put(a.getQuestion().getId(), a.getQuestion().getCorrectOption());
+        }
+        mockService.submitSession(session.getId(), seeker.getId(), submitted);
+
+        mockMvc.perform(get("/mock/" + session.getId() + "/report").with(user(principal)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Job Readiness Report")));
     }
 
     @Test

@@ -45,7 +45,7 @@ public class MockController {
             return "redirect:/mock/" + sessionId + "/report";
         }
         List<MockAnswer> answers = mockService.getSessionAnswers(sessionId);
-        model.addAttribute("session", session);
+        model.addAttribute("mockSession", session);
         model.addAttribute("answers", answers);
         model.addAttribute("remainingSeconds", remainingSeconds);
         return "mock/session";
