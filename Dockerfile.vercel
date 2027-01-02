@@ -7,7 +7,8 @@ COPY mvnw pom.xml ./
 RUN chmod +x mvnw && ./mvnw -B dependency:go-offline
 
 COPY src src
-RUN ./mvnw -B package -DskipTests
+RUN ./mvnw -B package -DskipTests \
+    && java -Djarmode=tools -jar target/*.jar extract --destination /app/extracted
 
 FROM eclipse-temurin:25-jre-alpine AS runtime
 WORKDIR /app
@@ -15,10 +16,10 @@ WORKDIR /app
 RUN addgroup -S spring && adduser -S spring -G spring
 USER spring:spring
 
-COPY --from=build /app/target/*.jar app.jar
+COPY --from=build /app/extracted/ ./
 
 ENV PORT=80
-ENV JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
+ENV JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:TieredStopAtLevel=1 -Djava.security.egd=file:/dev/./urandom"
 EXPOSE 80
 
-ENTRYPOINT ["sh", "-c", "exec java -Dserver.port=${PORT:-80} -jar /app/app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java -Dserver.port=${PORT:-80} -jar /app/skillready-0.0.1-SNAPSHOT.jar"]

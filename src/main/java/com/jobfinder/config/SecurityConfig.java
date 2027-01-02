@@ -36,6 +36,8 @@ public class SecurityConfig {
                             "/jobs/*",
                             "/auth/**",
                             "/alerts/unsubscribe",
+                            "/ping",
+                            "/favicon.ico",
                             "/actuator/health",
                             "/actuator/info",
                             "/internal/schedules/**",

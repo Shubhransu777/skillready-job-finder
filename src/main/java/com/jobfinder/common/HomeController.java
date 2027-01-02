@@ -15,6 +15,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 @Controller
 public class HomeController {
@@ -43,6 +44,12 @@ public class HomeController {
         this.mockSessionRepository = mockSessionRepository;
         this.profileService = profileService;
         this.userRepository = userRepository;
+    }
+
+    @GetMapping("/ping")
+    @ResponseBody
+    public String ping() {
+        return "ok";
     }
 
     @GetMapping("/")
