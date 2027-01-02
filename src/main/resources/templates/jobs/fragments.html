@@ -2,6 +2,9 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <body>
 <div th:fragment="jobList">
+    <div th:unless="${#lists.isEmpty(cards)}" class="mb-3 text-sm text-slate-600">
+        Showing <strong class="text-slate-900" th:text="${#lists.size(cards)}">0</strong> matching job openings
+    </div>
     <div th:if="${#lists.isEmpty(cards)}" class="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-500">
         No job openings match your current filters. Try clearing a filter or broadening your search.
     </div>

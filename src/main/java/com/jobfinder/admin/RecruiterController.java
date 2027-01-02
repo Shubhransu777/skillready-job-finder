@@ -13,16 +13,21 @@ import com.jobfinder.job.JobPosting;
 import com.jobfinder.job.JobPostingRepository;
 import com.jobfinder.job.JobService;
 import com.jobfinder.notification.AlertService;
+import com.jobfinder.profile.CandidateProfile;
 import com.jobfinder.profile.ProfileService;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -141,10 +146,42 @@ public class RecruiterController {
     public String applicants(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails principal, Model model) {
         JobPosting job = jobService.getJobById(id);
         ensureCanEdit(job, principal);
+        List<JobApplication> apps = applicationRepository.findByJobIdWithUser(id);
+        Set<Long> resumeUserIds = new HashSet<>();
+        for (JobApplication app : apps) {
+            CandidateProfile cp = profileService.getOrCreateProfile(app.getUser().getId());
+            if (cp.hasResume()) {
+                resumeUserIds.add(app.getUser().getId());
+            }
+        }
         model.addAttribute("job", job);
-        model.addAttribute("applications", applicationRepository.findByJobIdWithUser(id));
+        model.addAttribute("applications", apps);
+        model.addAttribute("resumeUserIds", resumeUserIds);
         model.addAttribute("statuses", ApplicationStatus.values());
         return "recruiter/applicants";
+    }
+
+    @GetMapping("/{jobId}/applicants/{appId}/resume")
+    public ResponseEntity<byte[]> downloadApplicantResume(
+            @PathVariable Long jobId,
+            @PathVariable Long appId,
+            @AuthenticationPrincipal CustomUserDetails principal
+    ) {
+        ensureCanEdit(jobService.getJobById(jobId), principal);
+        JobApplication app = applicationRepository.findById(appId).orElseThrow();
+        if (!app.getJob().getId().equals(jobId)) {
+            return ResponseEntity.notFound().build();
+        }
+        CandidateProfile profile = profileService.getProfileWithResume(app.getUser().getId());
+        if (profile.getResumeData() == null || !profile.hasResume()) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + profile.getResumeFilename() + "\"")
+                .header("X-Content-Type-Options", "nosniff")
+                .contentType(MediaType.parseMediaType(
+                        profile.getResumeContentType() != null ? profile.getResumeContentType() : "application/octet-stream"))
+                .body(profile.getResumeData());
     }
 
     @PostMapping("/{jobId}/applicants/{appId}/status")

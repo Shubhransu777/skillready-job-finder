@@ -28,7 +28,7 @@
         </form>
     </div>
 
-    <form th:action="@{/profile}" method="post" class="space-y-6">
+    <form th:action="@{/profile}" method="post" enctype="multipart/form-data" class="space-y-6">
         <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
             <h2 class="font-bold text-lg">Personal &amp; Eligibility Details</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
@@ -103,7 +103,23 @@
         </div>
 
         <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
-            <h2 class="font-bold text-lg">Your Skills &amp; Proficiency</h2>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-bold text-lg">Your Skills &amp; Proficiency</h2>
+                    <p class="text-xs text-slate-500">Optionally upload your resume alongside your skills (PDF, DOC, or DOCX — max 2 MB).</p>
+                </div>
+            </div>
+            <div class="rounded-lg border border-dashed border-indigo-300 bg-indigo-50/40 p-4 text-sm space-y-2">
+                <label for="resumeFile" class="block font-semibold text-indigo-900">Resume Upload <span class="font-normal text-indigo-700">(Optional)</span></label>
+                <input id="resumeFile" type="file" name="resumeFile" accept=".pdf,.doc,.docx"
+                       class="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700"/>
+                <div th:if="${profile.hasResume()}" class="flex flex-wrap items-center gap-3 pt-1 text-xs">
+                    <span class="text-emerald-700 font-medium">✓ Uploaded: <strong th:text="${profile.resumeFilename}">resume.pdf</strong></span>
+                    <a th:href="@{/profile/resume}" class="text-indigo-700 font-semibold hover:underline">Download</a>
+                    <button type="submit" th:formaction="@{/profile/resume/delete}" formmethod="post"
+                            class="text-rose-600 font-semibold hover:underline">Remove</button>
+                </div>
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                 <div th:each="sk : ${allSkills}" class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2">
                     <label class="flex items-center gap-2 cursor-pointer flex-1">

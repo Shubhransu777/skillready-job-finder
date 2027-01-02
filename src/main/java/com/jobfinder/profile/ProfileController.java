@@ -14,11 +14,15 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -85,6 +89,7 @@ public class ProfileController {
             @RequestParam(required = false, defaultValue = "false") boolean alertEnabled,
             @RequestParam(required = false) AlertFrequency alertFrequency,
             @RequestParam(required = false, defaultValue = "60") int minMatchScore,
+            @RequestParam(required = false) MultipartFile resumeFile,
             @RequestParam MultiValueMap<String, String> allParams,
             RedirectAttributes redirectAttributes
     ) {
@@ -106,8 +111,37 @@ public class ProfileController {
                 preferredSector, preferredEmploymentType, preferredWorkMode, minExpectedSalary,
                 selectedSkills, alertEnabled, alertFrequency, minMatchScore
         );
+        if (resumeFile != null && !resumeFile.isEmpty()) {
+            try {
+                profileService.saveResume(principal.getId(), resumeFile);
+            } catch (IllegalArgumentException ex) {
+                redirectAttributes.addFlashAttribute("errorMessage", "Profile saved, but resume was rejected: " + ex.getMessage());
+                return "redirect:/profile";
+            }
+        }
 
         redirectAttributes.addFlashAttribute("successMessage", "Profile, skills, and alert preferences saved.");
+        return "redirect:/profile";
+    }
+
+    @GetMapping("/resume")
+    public ResponseEntity<byte[]> downloadOwnResume(@AuthenticationPrincipal CustomUserDetails principal) {
+        CandidateProfile profile = profileService.getProfileWithResume(principal.getId());
+        if (profile.getResumeData() == null || !profile.hasResume()) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + profile.getResumeFilename() + "\"")
+                .header("X-Content-Type-Options", "nosniff")
+                .contentType(MediaType.parseMediaType(
+                        profile.getResumeContentType() != null ? profile.getResumeContentType() : "application/octet-stream"))
+                .body(profile.getResumeData());
+    }
+
+    @PostMapping("/resume/delete")
+    public String deleteOwnResume(@AuthenticationPrincipal CustomUserDetails principal, RedirectAttributes redirectAttributes) {
+        profileService.deleteResume(principal.getId());
+        redirectAttributes.addFlashAttribute("successMessage", "Resume removed from your profile.");
         return "redirect:/profile";
     }
 

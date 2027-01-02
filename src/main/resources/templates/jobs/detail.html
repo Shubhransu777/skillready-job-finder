@@ -108,7 +108,18 @@
                 <a th:href="@{/mock/{id}/report(id=${latestMock.id})}" class="inline-block mt-2 text-xs font-semibold text-indigo-600 hover:underline">View full report →</a>
             </div>
 
-            <form th:action="@{/jobs/{id}/mock/start(id=${job.id})}" method="post">
+            <form th:action="@{/jobs/{id}/mock/start(id=${job.id})}" method="post" class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                    <label for="questionCount" class="font-medium text-slate-700">Number of Questions</label>
+                    <select id="questionCount" name="questionCount" class="rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white font-semibold text-slate-800">
+                        <option value="5">5 Qs (~10 min)</option>
+                        <option value="10" selected>10 Qs (~15 min)</option>
+                        <option value="15">15 Qs (~23 min)</option>
+                        <option value="20">20 Qs (~30 min)</option>
+                        <option value="25">25 Qs (~38 min)</option>
+                        <option value="30">30 Qs (~45 min)</option>
+                    </select>
+                </div>
                 <button type="submit" class="w-full py-3 rounded-lg bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 shadow-sm">
                     <span th:text="${latestMock != null} ? 'Retake Mock Readiness Session' : 'Start Mock Readiness Session'">Start Mock</span>
                 </button>

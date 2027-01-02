@@ -24,8 +24,12 @@ public class MockController {
     }
 
     @PostMapping("/jobs/{jobId}/mock/start")
-    public String startMock(@PathVariable Long jobId, @AuthenticationPrincipal CustomUserDetails principal) {
-        MockSession session = mockService.startSession(principal.getId(), jobId);
+    public String startMock(
+            @PathVariable Long jobId,
+            @RequestParam(required = false, defaultValue = "10") int questionCount,
+            @AuthenticationPrincipal CustomUserDetails principal
+    ) {
+        MockSession session = mockService.startSession(principal.getId(), jobId, questionCount);
         return "redirect:/mock/" + session.getId();
     }
 

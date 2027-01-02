@@ -21,7 +21,15 @@
             <tbody class="divide-y divide-slate-100">
             <tr th:if="${#lists.isEmpty(applications)}"><td colspan="5" class="px-5 py-8 text-center text-slate-500">No applications yet.</td></tr>
             <tr th:each="app : ${applications}">
-                <td class="px-5 py-3"><p class="font-semibold" th:text="${app.user.fullName}"></p><p class="text-xs text-slate-500" th:text="${app.user.email}"></p></td>
+                <td class="px-5 py-3">
+                    <p class="font-semibold" th:text="${app.user.fullName}"></p>
+                    <p class="text-xs text-slate-500" th:text="${app.user.email}"></p>
+                    <a th:if="${resumeUserIds != null and resumeUserIds.contains(app.user.id)}"
+                       th:href="@{/recruiter/jobs/{jid}/applicants/{aid}/resume(jid=${job.id},aid=${app.id})}"
+                       class="inline-block mt-1 text-[11px] font-semibold text-indigo-600 hover:underline">
+                        📄 Download Resume
+                    </a>
+                </td>
                 <td class="px-4 py-3 font-semibold" th:text="${app.matchScoreAtApply != null ? app.matchScoreAtApply + '%' : '—'}"></td>
                 <td class="px-4 py-3 font-semibold text-indigo-700" th:text="${app.readinessScoreAtApply != null ? app.readinessScoreAtApply + '%' : 'No mock'}"></td>
                 <td class="px-4 py-3">

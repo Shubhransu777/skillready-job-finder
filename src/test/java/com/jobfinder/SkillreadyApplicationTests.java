@@ -19,6 +19,9 @@ import com.jobfinder.notification.AlertPreference;
 import com.jobfinder.notification.AlertPreferenceRepository;
 import com.jobfinder.notification.AlertService;
 import com.jobfinder.notification.NotificationOutboxRepository;
+import com.jobfinder.profile.CandidateProfile;
+import com.jobfinder.profile.ProfileService;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,6 +54,7 @@ class SkillreadyApplicationTests {
     @Autowired private NotificationOutboxRepository outboxRepository;
     @Autowired private AlertPreferenceRepository alertPreferenceRepository;
     @Autowired private AuthService authService;
+    @Autowired private ProfileService profileService;
 
     @Test
     void publicPagesAndFiltersLoadCleanly() throws Exception {
@@ -176,6 +181,34 @@ class SkillreadyApplicationTests {
         app.setInterviewAt(java.time.Instant.now().plus(java.time.Duration.ofDays(3)));
         app.setInterviewDetails("Google Meet: https://meet.google.com/abc-defg-hij");
         assertTrue(alertService.sendInterviewOrStatusEmail(app));
+    }
+
+    @Test
+    @Transactional
+    void mockQuestionCountAndResumeUploadWork() {
+        User seeker = userRepository.findByEmailIgnoreCase("seeker@skillready.local").orElseThrow();
+        JobPosting job = jobRepository.findAll().stream()
+                .filter(j -> j.getTitle().contains("Backend Engineer"))
+                .findFirst().orElseThrow();
+
+        MockSession fiveQ = mockService.startSession(seeker.getId(), job.getId(), 5);
+        assertEquals(5, fiveQ.getTotalQuestions());
+
+        MockSession twentyQ = mockService.startSession(seeker.getId(), job.getId(), 20);
+        assertEquals(20, twentyQ.getTotalQuestions());
+
+        MockMultipartFile pdf = new MockMultipartFile(
+                "resumeFile", "Aarav_Resume.pdf", "application/pdf",
+                "%PDF-1.4 test resume content".getBytes(StandardCharsets.UTF_8));
+        profileService.saveResume(seeker.getId(), pdf);
+
+        CandidateProfile loaded = profileService.getProfileWithResume(seeker.getId());
+        assertTrue(loaded.hasResume());
+        assertEquals("Aarav_Resume.pdf", loaded.getResumeFilename());
+        assertTrue(loaded.getResumeData().length > 0);
+
+        profileService.deleteResume(seeker.getId());
+        assertFalse(profileService.getOrCreateProfile(seeker.getId()).hasResume());
     }
 
     @Test

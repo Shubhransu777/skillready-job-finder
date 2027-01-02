@@ -11,14 +11,21 @@ import com.jobfinder.common.TokenUtil;
 import com.jobfinder.config.AppProperties;
 import com.jobfinder.notification.AlertPreference;
 import com.jobfinder.notification.AlertPreferenceRepository;
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class ProfileService {
+
+    private static final long MAX_RESUME_BYTES = 2L * 1024L * 1024L;
+    private static final Set<String> ALLOWED_RESUME_EXTENSIONS = Set.of(".pdf", ".doc", ".docx");
 
     private final UserRepository userRepository;
     private final CandidateProfileRepository profileRepository;
@@ -131,5 +138,57 @@ public class ProfileService {
         prefs.setFrequency(alertFrequency != null ? alertFrequency : AlertFrequency.INSTANT);
         prefs.setMinMatchScore(minMatchScore);
         alertPreferenceRepository.save(prefs);
+    }
+
+    @Transactional
+    public void saveResume(Long userId, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            return;
+        }
+        if (file.getSize() > MAX_RESUME_BYTES) {
+            throw new IllegalArgumentException("Resume file must be 2 MB or smaller.");
+        }
+        String original = file.getOriginalFilename() != null ? file.getOriginalFilename().trim() : "resume.pdf";
+        String lower = original.toLowerCase();
+        boolean allowed = ALLOWED_RESUME_EXTENSIONS.stream().anyMatch(lower::endsWith);
+        if (!allowed) {
+            throw new IllegalArgumentException("Only PDF, DOC, or DOCX resume files are allowed.");
+        }
+        String safeName = original.replaceAll("[^a-zA-Z0-9._-]", "_");
+        if (safeName.length() > 120) safeName = safeName.substring(safeName.length() - 120);
+        String contentType = lower.endsWith(".pdf") ? "application/pdf"
+                : lower.endsWith(".docx")
+                ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                : "application/msword";
+        try {
+            CandidateProfile profile = getOrCreateProfile(userId);
+            profile.setResumeFilename(safeName);
+            profile.setResumeContentType(contentType);
+            profile.setResumeData(file.getBytes());
+            profile.setResumeUploadedAt(Instant.now());
+            profileRepository.save(profile);
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not read uploaded resume file.", e);
+        }
+    }
+
+    @Transactional
+    public void deleteResume(Long userId) {
+        CandidateProfile profile = getOrCreateProfile(userId);
+        profile.setResumeFilename(null);
+        profile.setResumeContentType(null);
+        profile.setResumeData(null);
+        profile.setResumeUploadedAt(null);
+        profileRepository.save(profile);
+    }
+
+    @Transactional(readOnly = true)
+    public CandidateProfile getProfileWithResume(Long userId) {
+        CandidateProfile profile = profileRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Profile not found."));
+        if (profile.getResumeData() != null) {
+            int ignored = profile.getResumeData().length;
+        }
+        return profile;
     }
 }

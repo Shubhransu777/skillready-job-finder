@@ -66,6 +66,12 @@ public class MockService {
 
     @Transactional
     public MockSession startSession(Long userId, Long jobId) {
+        return startSession(userId, jobId, appProperties.readiness().defaultQuestionCount());
+    }
+
+    @Transactional
+    public MockSession startSession(Long userId, Long jobId, int requestedQuestionCount) {
+        int clampedCount = Math.max(5, Math.min(30, requestedQuestionCount));
         User user = userRepository.getReferenceById(userId);
         JobPosting job = jobService.getJobById(jobId);
         List<JobSkill> jobSkills = jobService.getJobSkills(jobId);
@@ -73,12 +79,13 @@ public class MockService {
         List<UserSkill> userSkills = profileService.getUserSkills(userId);
         MatchResult match = matchingService.calculateMatch(profile, userSkills, job, jobSkills);
 
-        List<QuestionBank> selected = selectQuestionsForJob(job, jobSkills, appProperties.readiness().defaultQuestionCount());
+        List<QuestionBank> selected = selectQuestionsForJob(job, jobSkills, clampedCount);
         if (selected.isEmpty()) {
             throw new IllegalArgumentException("No mock questions are available yet for this role. Please ask an admin to add questions.");
         }
 
-        int durationMinutes = appProperties.readiness().defaultDurationMinutes();
+        // Scale timer cleanly (~1.5 minutes per question, minimum 10 minutes)
+        int durationMinutes = Math.max(10, (int) Math.ceil(selected.size() * 1.5));
         MockSession session = new MockSession();
         session.setUser(user);
         session.setJob(job);
