@@ -7,6 +7,14 @@
     <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}"/>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Arial' font-weight='bold' font-size='15' fill='white'%3ESR%3C/text%3E%3C/svg%3E"/>
     <title th:text="${title} + ' | SkillReady Job Finder'">SkillReady Job Finder</title>
+    <meta name="description" content="Find Government and Private, Permanent and Contractual jobs matched to your skills. Test your readiness with timed mock sessions and receive automated job alert emails."/>
+    <meta name="keywords" content="government jobs, private jobs, permanent jobs, contractual jobs, skill-matched jobs, mock test, job readiness, SkillReady"/>
+    <meta name="robots" content="index, follow"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="SkillReady Job Finder"/>
+    <meta property="og:title" th:content="${title} + ' | SkillReady Job Finder'"/>
+    <meta property="og:description" content="Match your skills to Government &amp; Private job openings, test your readiness with mock sessions, and get automated email alerts."/>
+    <meta property="og:url" content="https://skillready-job-finder.vercel.app/"/>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/htmx.org@2.0.4"></script>
     <script>
