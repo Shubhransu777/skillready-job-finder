@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body style="font-family: Arial, sans-serif; background:#f8fafc; padding:24px; color:#0f172a;">
+<div style="max-width:600px; margin:0 auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:28px;">
+    <h2 style="color:#4338ca; margin-top:0;" th:text="${appName}">SkillReady Job Finder</h2>
+    <p th:text="'Hi ' + ${fullName} + ','">Hi,</p>
+    <p style="font-size:14px; color:#334155;" th:text="${introMessage}">There is an update regarding your job application.</p>
+
+    <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:18px; margin:16px 0;">
+        <p style="margin:0 0 6px; font-size:12px; font-weight:bold; color:#1d4ed8;"
+           th:text="'APPLICATION STATUS: ' + ${status}"></p>
+        <h3 style="margin:0 0 4px;" th:text="${job.title}">Job Title</h3>
+        <p style="margin:0 0 10px; font-size:14px; color:#475569;" th:text="${job.organization} + ' — ' + ${job.location}"></p>
+
+        <p style="margin:6px 0; font-size:14px; color:#0f172a;" th:if="${interviewDateDisplay != null}">
+            <strong>📅 Interview Date &amp; Time:</strong>
+            <span style="color:#047857; font-weight:bold;" th:text="${interviewDateDisplay}"></span>
+        </p>
+        <p style="margin:6px 0; font-size:13px; color:#334155;" th:if="${interviewDetails != null and !interviewDetails.isBlank()}">
+            <strong>📍 Venue / Meeting Link / Instructions:</strong>
+            <span th:text="${interviewDetails}"></span>
+        </p>
+    </div>
+
+    <p style="margin:20px 0;">
+        <a th:href="${mockUrl}" style="background:#059669; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:8px; font-weight:bold; font-size:13px; margin-right:8px;">Practice Mock Before Interview</a>
+        <a th:href="${dashboardUrl}" style="background:#4f46e5; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:8px; font-weight:bold; font-size:13px;">Open Dashboard</a>
+    </p>
+    <p style="font-size:12px; color:#64748b;">Good luck! Check your dashboard for all application updates.</p>
+</div>
+</body>
+</html>

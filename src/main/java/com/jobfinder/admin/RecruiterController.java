@@ -12,9 +12,13 @@ import com.jobfinder.job.JobApplicationRepository;
 import com.jobfinder.job.JobPosting;
 import com.jobfinder.job.JobPostingRepository;
 import com.jobfinder.job.JobService;
+import com.jobfinder.notification.AlertService;
 import com.jobfinder.profile.ProfileService;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,17 +37,20 @@ public class RecruiterController {
     private final JobService jobService;
     private final ProfileService profileService;
     private final JobApplicationRepository applicationRepository;
+    private final AlertService alertService;
 
     public RecruiterController(
             JobPostingRepository jobRepository,
             JobService jobService,
             ProfileService profileService,
-            JobApplicationRepository applicationRepository
+            JobApplicationRepository applicationRepository,
+            AlertService alertService
     ) {
         this.jobRepository = jobRepository;
         this.jobService = jobService;
         this.profileService = profileService;
         this.applicationRepository = applicationRepository;
+        this.alertService = alertService;
     }
 
     @GetMapping
@@ -145,14 +152,27 @@ public class RecruiterController {
             @PathVariable Long jobId,
             @PathVariable Long appId,
             @RequestParam ApplicationStatus status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime interviewDateTime,
+            @RequestParam(required = false) String interviewDetails,
             @AuthenticationPrincipal CustomUserDetails principal,
             RedirectAttributes redirectAttributes
     ) {
         ensureCanEdit(jobService.getJobById(jobId), principal);
         JobApplication app = applicationRepository.findById(appId).orElseThrow();
         app.setStatus(status);
-        applicationRepository.save(app);
-        redirectAttributes.addFlashAttribute("successMessage", "Applicant status updated to " + status.name());
+        if (interviewDateTime != null) {
+            Instant instant = interviewDateTime.atZone(ZoneId.of("Asia/Kolkata")).toInstant();
+            app.setInterviewAt(instant);
+        }
+        if (interviewDetails != null) {
+            app.setInterviewDetails(interviewDetails.trim().isEmpty() ? null : interviewDetails.trim());
+        }
+        app = applicationRepository.save(app);
+        boolean emailed = alertService.sendInterviewOrStatusEmail(app);
+        String msg = emailed
+                ? "Applicant updated to " + status.name() + " and notification email sent to " + app.getUser().getEmail() + "."
+                : "Applicant updated to " + status.name() + " (email delivery logged in Admin Outbox).";
+        redirectAttributes.addFlashAttribute("successMessage", msg);
         return "redirect:/recruiter/jobs/" + jobId + "/applicants";
     }
 

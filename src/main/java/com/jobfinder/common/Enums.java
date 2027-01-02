@@ -173,7 +173,10 @@ public final class Enums {
     public enum DigestType {
         INSTANT,
         DAILY_DIGEST,
-        WEEKLY_DIGEST
+        WEEKLY_DIGEST,
+        APPLICATION_CONFIRMED,
+        INTERVIEW_SCHEDULED,
+        STATUS_UPDATED
     }
 
     public enum NotificationStatus {

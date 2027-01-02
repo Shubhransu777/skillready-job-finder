@@ -4,11 +4,14 @@ import com.jobfinder.auth.AuthService;
 import com.jobfinder.auth.CustomUserDetails;
 import com.jobfinder.auth.User;
 import com.jobfinder.auth.UserRepository;
+import com.jobfinder.common.Enums.ApplicationStatus;
 import com.jobfinder.common.Enums.DigestType;
 import com.jobfinder.common.Enums.MockSessionStatus;
 import com.jobfinder.common.Enums.Role;
+import com.jobfinder.job.JobApplication;
 import com.jobfinder.job.JobPosting;
 import com.jobfinder.job.JobPostingRepository;
+import com.jobfinder.job.JobService;
 import com.jobfinder.mock.MockAnswer;
 import com.jobfinder.mock.MockService;
 import com.jobfinder.mock.MockSession;
@@ -41,6 +44,7 @@ class SkillreadyApplicationTests {
     @Autowired private MockMvc mockMvc;
     @Autowired private UserRepository userRepository;
     @Autowired private JobPostingRepository jobRepository;
+    @Autowired private JobService jobService;
     @Autowired private MockService mockService;
     @Autowired private AlertService alertService;
     @Autowired private NotificationOutboxRepository outboxRepository;
@@ -153,6 +157,25 @@ class SkillreadyApplicationTests {
         mockMvc.perform(get("/mock/" + session.getId() + "/report").with(user(principal)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Job Readiness Report")));
+    }
+
+    @Test
+    @Transactional
+    void applyAndInterviewSchedulingSendEmails() {
+        User seeker = userRepository.findByEmailIgnoreCase("seeker@skillready.local").orElseThrow();
+        JobPosting job = jobRepository.findAll().stream()
+                .filter(j -> j.getTitle().contains("Backend Engineer"))
+                .findFirst().orElseThrow();
+
+        JobApplication app = jobService.applyToJob(seeker.getId(), job.getId(), "Excited to contribute!");
+        assertNotNull(app.getId());
+        assertTrue(outboxRepository.existsByUserIdAndJobIdAndDigestType(
+                seeker.getId(), job.getId(), DigestType.APPLICATION_CONFIRMED));
+
+        app.setStatus(ApplicationStatus.INTERVIEW);
+        app.setInterviewAt(java.time.Instant.now().plus(java.time.Duration.ofDays(3)));
+        app.setInterviewDetails("Google Meet: https://meet.google.com/abc-defg-hij");
+        assertTrue(alertService.sendInterviewOrStatusEmail(app));
     }
 
     @Test

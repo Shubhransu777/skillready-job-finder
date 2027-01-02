@@ -99,6 +99,9 @@
                     <div>
                         <a th:href="@{/jobs/{id}(id=${app.job.id})}" class="font-semibold text-slate-900 hover:text-indigo-700" th:text="${app.job.title}"></a>
                         <p class="text-xs text-slate-500" th:text="${app.job.organization}"></p>
+                        <p th:if="${app.interviewAt != null}" class="text-xs text-emerald-700 font-semibold mt-0.5"
+                           th:text="'📅 Interview: ' + ${#temporals.format(app.interviewAt.atZone(T(java.time.ZoneId).of('Asia/Kolkata')), 'dd MMM yyyy, hh:mm a')} + ' IST'"></p>
+                        <p th:if="${app.interviewDetails != null}" class="text-[11px] text-slate-500" th:text="'📍 ' + ${app.interviewDetails}"></p>
                     </div>
                     <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700" th:text="${app.status}"></span>
                 </div>

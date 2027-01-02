@@ -130,7 +130,8 @@ public class JobController {
             RedirectAttributes redirectAttributes
     ) {
         jobService.applyToJob(principal.getId(), id, coverNote);
-        redirectAttributes.addFlashAttribute("successMessage", "Application submitted and tracked in your dashboard.");
+        redirectAttributes.addFlashAttribute("successMessage",
+                "Application submitted! We emailed confirmation details (and a mock prep link) to your inbox.");
         return "redirect:/jobs/" + id;
     }
 }

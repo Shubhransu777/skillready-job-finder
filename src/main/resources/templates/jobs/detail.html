@@ -139,8 +139,12 @@
         <div sec:authorize="isAuthenticated()" class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-3">
             <h2 class="font-bold text-lg">Apply &amp; Bookmark</h2>
 
-            <div th:if="${application != null}" class="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800">
-                <strong>Applied!</strong> Current status: <span th:text="${application.status}">APPLIED</span>
+            <div th:if="${application != null}" class="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 space-y-1">
+                <p><strong>Applied!</strong> Current status: <span th:text="${application.status}">APPLIED</span></p>
+                <p th:if="${application.interviewAt != null}" class="font-semibold text-indigo-800"
+                   th:text="'📅 Interview: ' + ${#temporals.format(application.interviewAt.atZone(T(java.time.ZoneId).of('Asia/Kolkata')), 'dd MMM yyyy, hh:mm a')} + ' IST'"></p>
+                <p th:if="${application.interviewDetails != null}" class="text-slate-700" th:text="'📍 ' + ${application.interviewDetails}"></p>
+                <p th:if="${application.interviewAt == null}" class="text-emerald-700">We emailed your confirmation. You will receive another email once the recruiter schedules your interview date.</p>
             </div>
 
             <form th:if="${application == null}" th:action="@{/jobs/{id}/apply(id=${job.id})}" method="post" class="space-y-2">

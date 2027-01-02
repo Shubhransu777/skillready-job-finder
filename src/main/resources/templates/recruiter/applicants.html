@@ -15,7 +15,7 @@
                 <th class="px-4 py-3">Match %</th>
                 <th class="px-4 py-3">Readiness %</th>
                 <th class="px-4 py-3">Status</th>
-                <th class="px-5 py-3">Update</th>
+                <th class="px-5 py-3">Update Status &amp; Schedule Interview (IST)</th>
             </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -24,13 +24,24 @@
                 <td class="px-5 py-3"><p class="font-semibold" th:text="${app.user.fullName}"></p><p class="text-xs text-slate-500" th:text="${app.user.email}"></p></td>
                 <td class="px-4 py-3 font-semibold" th:text="${app.matchScoreAtApply != null ? app.matchScoreAtApply + '%' : '—'}"></td>
                 <td class="px-4 py-3 font-semibold text-indigo-700" th:text="${app.readinessScoreAtApply != null ? app.readinessScoreAtApply + '%' : 'No mock'}"></td>
-                <td class="px-4 py-3"><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700" th:text="${app.status}"></span></td>
+                <td class="px-4 py-3">
+                    <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700" th:text="${app.status}"></span>
+                    <p th:if="${app.interviewAt != null}" class="text-[11px] text-emerald-700 font-medium mt-1"
+                       th:text="'📅 ' + ${#temporals.format(app.interviewAt.atZone(T(java.time.ZoneId).of('Asia/Kolkata')), 'dd MMM yyyy, hh:mm a')} + ' IST'"></p>
+                    <p th:if="${app.interviewDetails != null}" class="text-[11px] text-slate-500" th:text="${app.interviewDetails}"></p>
+                </td>
                 <td class="px-5 py-3">
-                    <form th:action="@{/recruiter/jobs/{jid}/applicants/{aid}/status(jid=${job.id},aid=${app.id})}" method="post" class="flex gap-2">
-                        <select name="status" class="text-xs rounded border border-slate-300 px-2 py-1 bg-white">
+                    <form th:action="@{/recruiter/jobs/{jid}/applicants/{aid}/status(jid=${job.id},aid=${app.id})}" method="post" class="flex flex-col sm:flex-row flex-wrap gap-2">
+                        <select name="status" class="text-xs rounded border border-slate-300 px-2 py-1.5 bg-white">
                             <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.name()}" th:selected="${st == app.status}"></option>
                         </select>
-                        <button type="submit" class="px-2.5 py-1 rounded bg-indigo-600 text-white text-xs font-semibold">Save</button>
+                        <input type="datetime-local" name="interviewDateTime"
+                               th:value="${app.interviewAt != null ? #temporals.format(app.interviewAt.atZone(T(java.time.ZoneId).of('Asia/Kolkata')), 'yyyy-MM-dd''T''HH:mm') : ''}"
+                               class="text-xs rounded border border-slate-300 px-2 py-1.5 bg-white" title="Interview Date &amp; Time (IST)"/>
+                        <input type="text" name="interviewDetails" th:value="${app.interviewDetails}"
+                               placeholder="Meeting link or venue..."
+                               class="text-xs rounded border border-slate-300 px-2 py-1.5 bg-white flex-1 min-w-[140px]"/>
+                        <button type="submit" class="px-3 py-1.5 rounded bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Save &amp; Email</button>
                     </form>
                 </td>
             </tr>

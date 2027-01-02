@@ -12,6 +12,7 @@ import com.jobfinder.matching.MatchResult;
 import com.jobfinder.matching.MatchingService;
 import com.jobfinder.mock.MockSession;
 import com.jobfinder.mock.MockSessionRepository;
+import com.jobfinder.notification.AlertService;
 import com.jobfinder.profile.CandidateProfile;
 import com.jobfinder.profile.ProfileService;
 import com.jobfinder.profile.SkillRepository;
@@ -37,6 +38,7 @@ public class JobService {
     private final MatchingService matchingService;
     private final MockSessionRepository mockSessionRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final AlertService alertService;
 
     public JobService(
             JobPostingRepository jobRepository,
@@ -48,7 +50,8 @@ public class JobService {
             ProfileService profileService,
             MatchingService matchingService,
             MockSessionRepository mockSessionRepository,
-            ApplicationEventPublisher eventPublisher
+            ApplicationEventPublisher eventPublisher,
+            AlertService alertService
     ) {
         this.jobRepository = jobRepository;
         this.jobSkillRepository = jobSkillRepository;
@@ -60,6 +63,7 @@ public class JobService {
         this.matchingService = matchingService;
         this.mockSessionRepository = mockSessionRepository;
         this.eventPublisher = eventPublisher;
+        this.alertService = alertService;
     }
 
     public record JobCard(JobPosting job, List<JobSkill> skills, MatchResult match) {}
@@ -282,6 +286,8 @@ public class JobService {
         app.setCoverNote(coverNote);
         app.setMatchScoreAtApply(match.score());
         latestMock.ifPresent(ms -> app.setReadinessScoreAtApply(ms.getReadinessScore().intValue()));
-        return applicationRepository.save(app);
+        JobApplication saved = applicationRepository.save(app);
+        alertService.sendApplicationConfirmationEmail(saved);
+        return saved;
     }
 }

@@ -34,6 +34,12 @@ public class JobApplication {
     @Column(name = "readiness_score_at_apply")
     private Integer readinessScoreAtApply;
 
+    @Column(name = "interview_at")
+    private Instant interviewAt;
+
+    @Column(name = "interview_details", length = 255)
+    private String interviewDetails;
+
     @Column(name = "applied_at", nullable = false, updatable = false)
     private Instant appliedAt = Instant.now();
 
@@ -56,6 +62,10 @@ public class JobApplication {
     public void setMatchScoreAtApply(Integer matchScoreAtApply) { this.matchScoreAtApply = matchScoreAtApply; }
     public Integer getReadinessScoreAtApply() { return readinessScoreAtApply; }
     public void setReadinessScoreAtApply(Integer readinessScoreAtApply) { this.readinessScoreAtApply = readinessScoreAtApply; }
+    public Instant getInterviewAt() { return interviewAt; }
+    public void setInterviewAt(Instant interviewAt) { this.interviewAt = interviewAt; }
+    public String getInterviewDetails() { return interviewDetails; }
+    public void setInterviewDetails(String interviewDetails) { this.interviewDetails = interviewDetails; }
     public Instant getAppliedAt() { return appliedAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

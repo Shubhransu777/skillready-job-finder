@@ -8,6 +8,7 @@ import com.jobfinder.common.Enums.JobStatus;
 import com.jobfinder.common.Enums.NotificationStatus;
 import com.jobfinder.common.Enums.Role;
 import com.jobfinder.config.AppProperties;
+import com.jobfinder.job.JobApplication;
 import com.jobfinder.job.JobPosting;
 import com.jobfinder.job.JobPostingRepository;
 import com.jobfinder.job.JobPublishedEvent;
@@ -19,6 +20,8 @@ import com.jobfinder.profile.CandidateProfile;
 import com.jobfinder.profile.ProfileService;
 import com.jobfinder.profile.UserSkill;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import org.slf4j.Logger;
@@ -34,6 +37,8 @@ public class AlertService {
 
     private static final Logger log = LoggerFactory.getLogger(AlertService.class);
     private static final int MAX_ATTEMPTS = 3;
+    private static final DateTimeFormatter INTERVIEW_FMT =
+            DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a 'IST'").withZone(ZoneId.of("Asia/Kolkata"));
 
     private final UserRepository userRepository;
     private final JobPostingRepository jobRepository;
@@ -255,6 +260,113 @@ public class AlertService {
             entry.setLastError(e.getMessage());
             outboxRepository.save(entry);
             throw new IllegalStateException("Failed to send matching jobs email: " + e.getMessage(), e);
+        }
+    }
+
+    @Transactional
+    public boolean sendApplicationConfirmationEmail(JobApplication application) {
+        User user = userRepository.findById(application.getUser().getId()).orElse(null);
+        JobPosting job = jobRepository.findById(application.getJob().getId()).orElse(null);
+        if (user == null || job == null) return false;
+
+        String subject = String.format("[%s] Application Confirmed: %s at %s",
+                appProperties.name(), job.getTitle(), job.getOrganization());
+
+        NotificationOutbox entry = new NotificationOutbox();
+        entry.setUser(user);
+        entry.setJob(job);
+        entry.setDigestType(DigestType.APPLICATION_CONFIRMED);
+        entry.setRecipientEmail(user.getEmail());
+        entry.setMatchScore(application.getMatchScoreAtApply());
+        entry.setSubject(subject);
+        entry = outboxRepository.save(entry);
+
+        try {
+            Map<String, Object> vars = new HashMap<>();
+            vars.put("fullName", user.getFullName());
+            vars.put("job", job);
+            vars.put("status", application.getStatus().name());
+            vars.put("matchScore", application.getMatchScoreAtApply());
+            vars.put("readinessScore", application.getReadinessScoreAtApply());
+            vars.put("interviewDateDisplay", application.getInterviewAt() != null ? INTERVIEW_FMT.format(application.getInterviewAt()) : null);
+            vars.put("interviewDetails", application.getInterviewDetails());
+            vars.put("jobUrl", appProperties.baseUrl() + "/jobs/" + job.getId());
+            vars.put("mockUrl", appProperties.baseUrl() + "/jobs/" + job.getId() + "#readiness");
+            vars.put("dashboardUrl", appProperties.baseUrl() + "/dashboard");
+            emailDeliveryService.sendHtmlTemplate(user.getEmail(), subject, "email/application-confirmed", vars);
+            entry.setStatus(NotificationStatus.SENT);
+            entry.setSentAt(Instant.now());
+            entry.setLastError(null);
+            entry.setAttempts(entry.getAttempts() + 1);
+            outboxRepository.save(entry);
+            return true;
+        } catch (Exception e) {
+            entry.setStatus(NotificationStatus.FAILED);
+            entry.setAttempts(entry.getAttempts() + 1);
+            entry.setLastError(e.getMessage());
+            outboxRepository.save(entry);
+            log.warn("Application confirmation email failed for app {}: {}", application.getId(), e.getMessage());
+            return false;
+        }
+    }
+
+    @Transactional
+    public boolean sendInterviewOrStatusEmail(JobApplication application) {
+        User user = userRepository.findById(application.getUser().getId()).orElse(null);
+        JobPosting job = jobRepository.findById(application.getJob().getId()).orElse(null);
+        if (user == null || job == null) return false;
+
+        boolean hasInterview = application.getInterviewAt() != null;
+        String dateDisplay = hasInterview ? INTERVIEW_FMT.format(application.getInterviewAt()) : null;
+        DigestType type = hasInterview ? DigestType.INTERVIEW_SCHEDULED : DigestType.STATUS_UPDATED;
+
+        String subject = hasInterview
+                ? String.format("[%s] Interview Scheduled: %s (%s)", appProperties.name(), job.getTitle(), dateDisplay)
+                : String.format("[%s] Application Update (%s): %s", appProperties.name(), application.getStatus().name(), job.getTitle());
+
+        String intro = switch (application.getStatus()) {
+            case INTERVIEW -> hasInterview
+                    ? "Great news! Your interview has been scheduled. Please find the date, time, and details below."
+                    : "Your application has moved to the Interview stage. The recruiter will share exact schedule details shortly.";
+            case SHORTLISTED -> "Congratulations! You have been shortlisted for this opening.";
+            case OFFERED -> "Congratulations! You have received an offer update for this position.";
+            case REJECTED -> "Thank you for applying. Unfortunately, your application was not selected to move forward this time.";
+            default -> "Your application status has been updated.";
+        };
+
+        NotificationOutbox entry = new NotificationOutbox();
+        entry.setUser(user);
+        entry.setJob(null); // nullable allows rescheduling updates without unique constraint conflict
+        entry.setDigestType(type);
+        entry.setRecipientEmail(user.getEmail());
+        entry.setMatchScore(application.getMatchScoreAtApply());
+        entry.setSubject(subject);
+        entry = outboxRepository.save(entry);
+
+        try {
+            Map<String, Object> vars = new HashMap<>();
+            vars.put("fullName", user.getFullName());
+            vars.put("job", job);
+            vars.put("status", application.getStatus().name());
+            vars.put("introMessage", intro);
+            vars.put("interviewDateDisplay", dateDisplay);
+            vars.put("interviewDetails", application.getInterviewDetails());
+            vars.put("mockUrl", appProperties.baseUrl() + "/jobs/" + job.getId() + "#readiness");
+            vars.put("dashboardUrl", appProperties.baseUrl() + "/dashboard");
+            emailDeliveryService.sendHtmlTemplate(user.getEmail(), subject, "email/interview-scheduled", vars);
+            entry.setStatus(NotificationStatus.SENT);
+            entry.setSentAt(Instant.now());
+            entry.setLastError(null);
+            entry.setAttempts(entry.getAttempts() + 1);
+            outboxRepository.save(entry);
+            return true;
+        } catch (Exception e) {
+            entry.setStatus(NotificationStatus.FAILED);
+            entry.setAttempts(entry.getAttempts() + 1);
+            entry.setLastError(e.getMessage());
+            outboxRepository.save(entry);
+            log.warn("Interview/status email failed for app {}: {}", application.getId(), e.getMessage());
+            return false;
         }
     }
 
